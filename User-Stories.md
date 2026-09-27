@@ -1,213 +1,174 @@
-# Call-center user stories
+# Call-center dispute user stories
 
-P0 supports the end-to-end prototype. P1 covers operational safety and continuity. P2 supports production governance.
+These stories cover the working dispute experience. Identification, telephony, external issuer actions, Visa/VROL and message delivery are mocked.
 
-## Call entry, language and routing
+## Start and identify
 
-### US-01 P0 Describe the problem naturally
+### US-01 P0 Choose the conversation language
 
-**As a cardholder, I want to explain the issue in ordinary language so that I reach the correct path without knowing Visa terms.**
+**As a caller, I want to select and correct my language so that I can explain the dispute clearly.**
 
-- Preserve original words and identify possible urgency without declaring fraud.
-- Allow the customer to ask for a human at any time.
-- Carry collected context into the next step.
+- Explicit customer choice overrides automatic detection.
+- Low-confidence or mixed-language speech triggers confirmation.
+- Accent is used only to improve/evaluate transcription, never identity or eligibility.
 
-### US-02 P0 Choose and correct my language
+### US-02 P0 Enter the synthetic demo safely
 
-**As a cardholder, I want to choose the language of service and correct the system if it misunderstands me.**
+**As a demo caller, I want to provide my full name and synthetic document/customer ID so that the prototype can find my synthetic transactions.**
 
-- Ask preferred language before relying on automatic detection.
-- Show language candidates and confidence to the agent when useful.
-- Clarify low confidence, mismatch or code-switching.
-- Permit language change, interpreter/human request, slower pace and transcript correction.
-- Never use accent to authenticate, infer nationality, score fraud or determine rights.
+- Both fields resolve to one active customer.
+- Session displays `DEMO_ONLY` and `NAME_AND_DOCUMENT`.
+- Failure or ambiguity exposes no transactions and moves to mock human assistance.
+- Prototype states that this is identification, not secure bank authentication.
 
-### US-03 P0 Prioritize active credential risk
+### US-03 P0 Keep one customer's data isolated
 
-**As a cardholder who fears continuing misuse, I want protection needs identified before ordinary case questions.**
+**As a project owner, I want the session customer to be fixed by the backend so that the LLM cannot access another customer's transactions.**
 
-- Tested urgent phrases enter protected routing.
-- Protection remains separate from reimbursement and liability.
-- Human can correct the route.
+- Backend derives `customer_id` from the mock session.
+- Arbitrary IDs from prompts or interface are ignored or rejected.
+- All products and transactions are checked against the session customer.
 
-## Authentication
+## Find the transaction
 
-### US-04 P0 Verify without saying secrets aloud
+### US-04 P0 See recent card activity
 
-**As a cardholder, I want to authenticate through a registered channel so that I never tell an agent my PIN, password, CVV or one-time code.**
+**As a caller, I want to review my synthetic card transactions so that I can identify the disputed purchase.**
 
-- Use app confirmation, keypad-entered OTP or another approved factor.
-- Human/model sees only result, assurance level and time.
-- Caller ID and public/static facts are insufficient alone.
-- Do not store authentication secrets in transcript, summary or logs.
+- Only credit/debit-card products for the mock customer are included.
+- Full product number is masked; date, amount, currency, merchant, channel and status are shown.
+- Results are ordered by date and can be narrowed by clues.
 
-### US-05 P0 Continue safely after verification failure
+### US-05 P0 Confirm the exact transaction
 
-**As a caller who cannot complete normal verification, I want a human-assisted path that protects my information.**
+**As a caller, I want the system to rank likely transactions so that the dispute does not target the wrong purchase.**
 
-- Transfer failed methods and accessibility/connectivity context, not secrets.
-- Before verification, disclose no account data and perform no protected action.
-- Offer an approved alternative path; repeated failures strengthen rather than weaken controls.
+- Candidate explanations use amount, date, currency and merchant clues.
+- Ambiguous or empty results trigger clarification or handoff.
+- Explicit confirmation is required and audited.
 
-### US-06 P1 Step up only when risk requires it
+### US-06 P0 Recognize a legitimate purchase
 
-**As a verified customer, I want extra verification only for sensitive actions.**
+**As a caller who did not recognize a descriptor, I want merchant context so that I can stop the process if the purchase is mine.**
 
-- Map each protected action to an assurance level.
-- Step up a stale or anomalous session.
-- Prevent a newly changed contact from immediately redirecting sensitive authentication or updates unless policy allows it.
+- Show only allowed synthetic merchant context.
+- Stop without creating a dispute or mock block when customer recognizes it.
 
-## Understand and confirm
+## Understand and classify
 
 ### US-07 P0 Tell the story once
 
-**As a cardholder, I want my explanation preserved and summarized so that I do not repeat it after transfer.**
+**As a caller, I want my original explanation preserved and summarized so that I do not repeat it.**
 
-- Link original statement, editable summary and transcript provenance.
-- Separate customer statement, system evidence and inference.
-- Expose low transcription confidence and corrections.
+- Original text and editable summary remain linked.
+- Summary separates customer statement, dataset fact and model inference.
+- Low transcription quality is visible.
 
-### US-08 P0 Confirm the exact transaction
+### US-08 P0 Receive a supported classification
 
-**As a cardholder, I want a privacy-safe candidate list so that the bank does not act on the wrong purchase.**
+**As a call-center agent, I want an allegation and Visa candidate with evidence and uncertainty so that I ask the right next question.**
 
-- Show masked instrument, date, amount, currency and normalized merchant.
-- Abstain when no supported candidate exists.
-- Record explicit confirmation before transaction-specific action.
+- Allegation and Visa condition are separate.
+- Display confidence, alternatives, supporting facts, conflicts and gaps.
+- Low confidence abstains and hands off.
 
-### US-09 P0 Clarify an unfamiliar descriptor
+### US-09 P0 Build an evidence checklist
 
-**As a caller who may not recognize a merchant name, I want help identifying it before opening a fraud case.**
+**As a dispute specialist, I want to know which evidence exists, is missing or is mocked.**
 
-- Show allowed merchant/receipt context without unrelated data.
-- Stop safely if customer recognizes purchase.
-- Execute no unnecessary card control or dispute.
+- Each item has state, source and freshness.
+- External authorization, EMV, merchant and Visa evidence is explicitly mocked/unavailable.
+- No absent fact is invented.
 
-## Triage, protection and evidence
+## Simulate actions and hand off
 
-### US-10 P0 Receive a supported route
+### US-10 P0 Demonstrate the next banking action
 
-**As a support agent, I want a proposed allegation, Visa candidate and alternatives so that I ask the next useful question.**
+**As a judge, I want to see how card protection or Visa filing would be orchestrated without believing that a real external action occurred.**
 
-- Separate allegation from Visa condition.
-- Display confidence, support, conflicts and gaps.
-- Low confidence clarifies or hands off.
+- Tool response contains `mock: true` and synthetic result ID.
+- Accepted, pending, completed, rejected and reconciled states are distinct.
+- Retrying the same action is idempotent.
 
-### US-11 P0 Apply protection safely
+### US-11 P0 Receive a useful human handoff
 
-**As a support agent, I want an approved reversible card control when ongoing misuse is plausible.**
+**As a dispute specialist, I want a concise case package so that I can continue without rereading the full conversation.**
 
-- Check customer assurance, agent permission and policy.
-- Show accepted, pending, completed, rejected or reconciled state.
-- Make retries idempotent and confirm material action to customer.
+- Include mock identity, language, original statement, confirmed transaction, classification alternatives, evidence, actions, gaps and recommendation.
+- Exclude full card/document/contact values.
+- Show provenance and uncertainty for AI-generated fields.
+- Human can correct and accept ownership.
 
-### US-12 P0 Build evidence without fabrication
+### US-12 P0 Understand why a human is joining
 
-**As a dispute analyst, I want a condition-specific evidence checklist.**
+**As a caller, I want to know why the system is handing me to a person and what information follows me.**
 
-- Separate present, missing, conflicting and unavailable evidence.
-- Include source and freshness.
-- Never invent authorization, EMV, merchant or Visa facts.
+- Explain the reason and what transfers.
+- Do not ask for a full repeat unless clarification is necessary.
+- Failed transfer preserves context and creates a simulated reconnect path.
 
-## Human handoff
+### US-13 P1 Review adverse or ambiguous cases
 
-### US-13 P0 Receive a usable handoff
+**As a reviewer, I want to approve denial, suspected misuse, conflicts and exceptions rather than let the model decide them.**
 
-**As a human agent, I want a concise summary so that I can continue without asking the customer to restart.**
+- Mandatory cases cannot bypass review.
+- Reviewer sees sources, policy version and previous edits/actions.
+- Decision, correction and reason are audited.
 
-- Include assurance level, selected/confirmed language, transcript quality, original request, confirmed transaction, alternatives, urgency, actions/results, evidence gaps, pending dependency, owner and next update.
-- Exclude secrets and full card data.
-- Expose provenance and uncertainty.
-- Allow correction before accepting ownership.
+## Case and updates
 
-### US-14 P0 Understand the transfer
+### US-14 P0 End with a clear case state
 
-**As a cardholder, I want to know why I am transferred, what follows me and whether I must remain on the line.**
+**As a caller, I want a reference, current state, owner, next step and update time before the interaction ends.**
 
-- Explain reason and destination in plain language.
-- Tell the customer what information transfers.
-- Preserve context and offer reconnect if transfer fails.
+- Case links call, customer and confirmed transaction.
+- Read-back distinguishes real prototype state from mocked external state.
+- Pending is never described as complete.
 
-### US-15 P1 Review sensitive decisions independently
+### US-15 P1 Preview proactive updates
 
-**As a reviewer, I want evidence, policy, conflicts and actions together so that I can approve a high-risk recommendation responsibly.**
+**As a caller, I want clear updates in my chosen language so that I know what the bank would communicate next.**
 
-- Denial, suspected misuse, irreversible action, high-value ambiguity and exception require review.
-- Initiator cannot self-approve configured dual-control actions.
-- Record decision, edits, rationale and policy version.
+- Generate messages for case creation, evidence request, state/deadline change, pending interval and outcome.
+- Mask sensitive details and avoid unsupported promises.
+- Simulated delivery is explicitly marked mock and records success/failure.
 
-## Updates, outcome and appeal
+## Governance
 
-### US-16 P0 End the call with a clear plan
+### US-16 P0 Prevent agent access outside the case
 
-**As a cardholder, I want a case reference, owner, status, next action and update date before the call ends.**
+**As a customer and security reviewer, I want human and AI agents limited to the active synthetic case.**
 
-- Perform read-back and confirm verified update preference.
-- Never describe pending as complete.
-- Link originating interaction and confirmed transaction.
+- Model can call only approved retrieval/action functions.
+- Cross-customer lookup, arbitrary paths, bulk browsing and unapproved exports are blocked.
+- Full card, document and contact values are masked.
 
-### US-17 P1 Receive proactive updates
+### US-17 P1 Audit the complete dispute journey
 
-**As a cardholder, I want updates through my verified preferred channel so that I do not need to call for status.**
+**As an auditor, I want one trace showing what the customer said, what data was read, what the model proposed, what the human changed and which mock actions ran.**
 
-- Update at creation, material state/evidence/deadline change, final outcome and promised interval while pending.
-- Omit sensitive details from SMS/email.
-- Retry or use an approved alternate channel on delivery failure.
-- Use confirmed language and provide a safe contact route.
+- Reads, model outputs, policy decisions, human edits, tool calls and generated messages are logged.
+- Every event includes actor, purpose, case, time, version and result.
+- Audit access is itself restricted.
 
-### US-18 P1 Understand and appeal the outcome
+### US-18 P2 Evaluate dispute quality rather than fake business impact
 
-**As a cardholder, I want a plain-language reason and appeal path.**
+**As a product owner, I want metrics for the components we actually built so that the demo makes credible claims.**
 
-- Match authoritative decision and evidence considered.
-- Require human approval for adverse messages.
-- State appeal route, deadline and needed information.
+- Report transaction matching, classification, abstention, evidence completeness, handoff quality, state correctness and audit coverage.
+- Report synthetic dataset baselines only as context.
+- Do not claim real authentication security, real Visa filing, real card protection, real notification delivery or causal savings.
 
-## Prevent abuse
+## End-to-end demo
 
-### US-19 P0 Restrict access to the active case
-
-**As a customer and security owner, I want human and AI agents to access only necessary data and tools.**
-
-- Role, purpose and case context determine access.
-- Never expose full PAN, CVV, PIN, passwords or authentication secrets.
-- Deny or alert unrelated search, bulk browsing and unapproved export.
-- Model cannot expand its own or a human's permissions.
-
-### US-20 P1 Detect and stop misuse
-
-**As a security investigator, I want suspicious access and action detected quickly.**
-
-- Monitor excessive lookups, unrelated customers, repeated overrides, unusual patterns, prompt injection and unapproved tools.
-- Alerts identify actor, session, case, action and evidence.
-- Authorized staff can revoke session, disable tool and activate kill switch while preserving evidence.
-
-### US-21 P1 Reconstruct protected activity
-
-**As an auditor, I want a tamper-evident history of who accessed or changed what and why.**
-
-- Log reads, searches, recommendations, edits, approvals, tool calls and communications.
-- Include actor/role, purpose, case, time, versions and result.
-- Restrict and log audit access itself.
-
-### US-22 P2 Improve service without rewarding unsafe speed
-
-**As a product owner, I want journey metrics and guardrails.**
-
-- Measure authentication completion/abandonment, language correction, transfer and repeat-story rates, handoff completeness, recontact, update delivery/comprehension and missed promises.
-- Show wrong-match, unsafe action, override, appeal, fairness and abuse beside handling time.
-- Compare matched cohorts and retain unresolved cases.
-
-## End-to-end prototype scenario
-
-1. Caller chooses Spanish and receives recording/AI notice.
-2. Language detection agrees or asks for confirmation; accent is used only to monitor speech-recognition quality.
-3. Customer confirms identity by app push or keypad-entered OTP; agent sees only the result.
-4. Customer reports an unrecognized card-not-present purchase and confirms one ranked transaction.
-5. System proposes `UNAUTHORIZED_CARD` and Visa 10.4, exposes gaps and recommends reversible protection.
-6. Mock tool completes approved protection with an authoritative state.
-7. Human reviewer receives the structured handoff, verifies evidence and accepts ownership.
-8. Customer receives case reference and next-update date through a verified channel.
-9. Audit view shows consent, assurance, provenance, edits, tool state and notification delivery without secrets.
+1. Caller chooses Spanish and sees the synthetic-data/mock notice.
+2. Caller supplies full name plus synthetic document/customer ID; session becomes `DEMO_ONLY`.
+3. Backend retrieves only that customer's masked credit/debit-card transactions.
+4. Caller describes an unrecognized card-not-present purchase and confirms a ranked transaction.
+5. System proposes `UNAUTHORIZED_CARD` and Visa 10.4 with evidence gaps and alternatives.
+6. A mock card-control tool returns a visible simulated state.
+7. Human reviewer receives the structured handoff, corrects or accepts it and records a decision.
+8. Prototype creates a linked case and generates a mocked status message in the confirmed language.
+9. Audit trace shows data access, model/rule versions, human edits and mock tool states.
 
 Next: [Metrics and prototype](Metrics-and-Prototype)

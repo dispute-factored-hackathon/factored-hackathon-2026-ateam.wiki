@@ -4,7 +4,7 @@ The future journey uses agents as bounded workflow participants. The call-center
 
 ```mermaid
 flowchart LR
-    A[Choose or confirm language] --> B[Secure authentication]
+    A[Choose or confirm language] --> B[Mock identification: name + synthetic ID]
     B --> C[Caller explains issue once]
     C --> D[Rank candidate transactions]
     D --> E{Customer confirms transaction?}
@@ -24,7 +24,7 @@ flowchart LR
 | Stage | Improved customer experience | Agentic capability | Control and human role | Measure |
 |:---:|---|---|---|---|
 | 1  Language and access | Chooses language and can correct the system | Multi-utterance language ID suggests routing; accent only improves ASR quality | Customer choice is authoritative; accent never authenticates or determines rights | Language correction, ASR quality and human/interpreter request |
-| 2  Authentication | Verifies through registered channel without speaking secrets | Workflow returns assurance result, not PIN/password/CVV/OTP | Step-up by action risk; restricted human path on failure | Completion, failure, abandonment and bypass attempts |
+| 2  Demo identification | Supplies full name plus synthetic document/customer ID | Backend creates a `DEMO_ONLY` session for one synthetic customer | Explicitly not secure authentication; no cross-customer access | Unique match, failure, ambiguity and isolation tests |
 | 3  Intent and urgency | States the issue once | Speech-to-text and LLM extract allegation, urgency and missing facts | Agent sees original words, transcript quality and alternatives | Intent recall and unsafe urgency miss rate |
 | 4  Transaction match | Confirms a short candidate list | Code ranks transactions | Confirmation required before routing | Top-1 and top-3 match |
 | 5  Classification | Answers only unresolved questions | LLM and ML propose allegation and Visa family | Versioned rules validate; low confidence abstains | Macro F1, calibration and abstention |
@@ -46,7 +46,7 @@ flowchart LR
 
 ## Abuse controls
 
-Every human and AI-agent action is scoped to an authenticated session, active case, role and approved purpose. Sensitive values are masked; bulk browsing and export are restricted; high-impact actions use independent approval; reads, edits and tool calls are audited. Monitoring covers unrelated customer access, excessive searches, override patterns, prompt injection and unapproved tool attempts. Authorized security staff can revoke sessions, disable tools or activate a kill switch.
+Every human and AI-agent action is scoped to the active mock session and case. The backend fixes the synthetic `customer_id`; the LLM cannot choose another identity or issue arbitrary data queries. Sensitive values are masked, bulk browsing is restricted, high-impact mock actions require review, and reads, edits and tool calls are audited. Security staff can revoke sessions, disable tools or activate a kill switch.
 
 ## Safe fallback
 

@@ -5,7 +5,7 @@
 | Component | Role during the call | Output | Authority boundary |
 |:---:|---|---|---|
 | Telephony and IVR | Connect caller, capture consent, ask language and route urgency | Session, confirmed language and queue context | No identity or dispute decision |
-| Authentication service | Verify through registered channel and step up by action risk | Assurance level and authoritative result | Human/model never receives authentication secret |
+| Mock identification service | Match full name plus synthetic document/customer ID | `DEMO_ONLY` session bound to one `customer_id` | Not secure authentication; synthetic-data access only |
 | Speech and language layer | Transcribe and preserve original words | Timestamped transcript with quality signal | Agent can correct; accent never determines eligibility |
 | Conversation copilot | Summarize and ask discriminating questions | Structured allegation and missing fields | Recommendation only |
 | Transaction matcher | Rank candidate card transactions | Candidates with reasons | Customer or agent confirms transaction |
@@ -39,13 +39,13 @@
 - Selected and confirmed language, language-ID confidence, transcript quality and corrections; never infer identity from accent.
 - Customer and agent assurance levels, access purpose and approval chain; never store raw authentication secrets.
 
-## Authentication boundary
+## Mock identification boundary
 
-- Candidate lookup may use registered phone or masked customer/card reference, but disclosure waits for sufficient verification.
-- App push, keypad-entered OTP or another approved factor returns only an assurance result.
-- Caller ID and static personal facts are supporting signals, not sufficient sensitive-access factors.
-- Protected actions can require step-up authentication. Failed verification enters a restricted human path.
-- PIN, password, CVV, full PAN and spoken OTP are prohibited from prompts, transcripts, summaries and logs.
+- Full name plus synthetic `document_number` or `customer_id` must resolve to one active record.
+- The session is labeled `DEMO_ONLY` and can only read that customer's synthetic products/transactions and invoke mock actions.
+- The backend supplies the session `customer_id`; the LLM and interface cannot replace it.
+- A failed or ambiguous match exposes no transaction history and enters a simulated human path.
+- Full document, product number and contact fields remain masked. The prototype makes no authentication-security claim.
 
 ## Human handoff package
 

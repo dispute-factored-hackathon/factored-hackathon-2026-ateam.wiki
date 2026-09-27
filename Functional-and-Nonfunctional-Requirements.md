@@ -1,149 +1,151 @@
-# Functional and nonfunctional requirements
+# Call-center dispute requirements
 
-These requirements follow the call-center journey. Proposed thresholds are acceptance gates, not achieved results.
+The prototype focuses on the dispute experience during and immediately after a call. Telephony, secure bank authentication, card controls, external evidence, Visa/VROL and message delivery are simulated. The working product is the dispute conversation, transaction search, classification, evidence reasoning, human handoff, case state and audit trace.
 
-## Journey and authority
+## Scope boundary
 
-| Stage | Customer goal | System responsibility | Human responsibility |
-|---|---|---|---|
-| Call entry and IVR | Reach the right service | Consent, language, accessibility and urgency | Take over on request or exception |
-| Authentication | Prove identity safely | Progressive risk-based verification | Handle approved exceptions without bypass |
-| Understand problem | Explain it once | Preserve words and extract facts | Correct transcript and interpretation |
-| Confirm transaction | Identify exact purchase | Rank privacy-safe candidates | Confirm with customer before action |
-| Triage and protect | Stop harm and choose route | Propose allegation, evidence gaps and controls | Approve within role; review high risk |
-| Handoff | Avoid repeating the story | Produce structured transfer package | Accept ownership and correct summary |
-| Investigation and updates | Know state and timing | Track case, deadlines and notifications | Approve adverse or exceptional messages |
-| Outcome and appeal | Understand decision | Draft evidence-based explanation | Approve denial, misuse conclusion and appeal |
+| Capability | Prototype behavior | Status |
+|---|---|---|
+| Call and IVR | Scripted call screen with language and reason selection | Mock |
+| Customer identification | Full name plus synthetic document/customer ID matched to `customers.csv` | Mock, explicitly insecure |
+| Transaction history | Read synthetic products and transactions for the identified customer | Real dataset logic |
+| Conversation understanding | Extract claim, transaction clues, urgency and missing facts | Working AI component |
+| Transaction matching | Rank and confirm candidate card transactions | Working code/model component |
+| Dispute classification | Propose allegation and Visa family/code with confidence | Working AI component |
+| Policy and evidence checks | Apply a small versioned prototype rule set | Working prototype, not production Visa eligibility |
+| Card protection | Simulated block/replacement response | Mock tool |
+| Visa/VROL filing | Simulated case submission and states | Mock tool |
+| Merchant/acquirer evidence | Curated synthetic responses | Mock data/tool |
+| Human handoff | Structured reviewer view and recorded decision | Working prototype |
+| Customer updates | Generate messages and simulate delivery/status | Content is real; delivery is mocked |
+| Case and audit trail | Local case state, events, versions and decisions | Working prototype |
 
 ## Functional requirements
 
-### Call entry, language and consent
+### 1. Start the call and identify the customer
 
-| ID | Requirement | Acceptance evidence |
+| ID | Requirement | Acceptance criterion |
 |---|---|---|
-| FR-01 | IVR shall offer dispute/fraud routing, language choice, accessibility assistance and human-agent access | Tested routes reach the intended queue without dead ends |
-| FR-02 | Explain recording, transcription and AI assistance according to policy and record consent | Consent, notice version and timestamp link to interaction |
-| FR-03 | Detect possible urgent credential risk without deciding fraud or liability | Urgent cases enter protected routing; agent can correct |
-| FR-04 | Carry IVR inputs and completed verification steps into the human workspace | Customer does not repeat completed steps |
-| FR-05 | Ask the customer for preferred language first; automatic language identification may suggest but never silently override it | Interface shows selected, detected and confirmed language plus confidence |
-| FR-06 | Detect language from multiple utterances, not a single greeting; when confidence is low or languages are mixed, ask the customer | Low-confidence and code-switching tests clarify or use multilingual support |
-| FR-07 | Use accent/dialect detection only to improve speech recognition, select a validated ASR model or measure quality | Accent never affects authentication, fraud, eligibility, priority or outcome |
-| FR-08 | Tell the agent when transcription confidence is low and preserve audio/transcript corrections | Agent can correct text without changing original evidence |
+| FR-01 | Let the caller select or confirm a supported language and request a human | Selection follows the interaction and can be changed at any time |
+| FR-02 | Use automatic language detection only as a suggestion based on multiple utterances | Low confidence, mismatch or code-switching prompts confirmation |
+| FR-03 | Use accent information only to improve or evaluate transcription | Accent never identifies the customer or changes eligibility, risk or priority |
+| FR-04 | Explain that the prototype uses synthetic data, mock identification and simulated external actions | Notice is visible before customer lookup |
+| FR-05 | Identify a demo customer using full name plus synthetic `document_number` or `customer_id` | Both values resolve to one active customer record |
+| FR-06 | Label the session `DEMO_ONLY` and restrict it to synthetic transaction lookup and mocked dispute actions | UI and audit record show method, time and scope |
+| FR-07 | If identification is ambiguous or fails, route to a simulated human-assistance path without exposing another customer's data | No transaction history is returned before a unique match |
 
-### Authentication and authorization
+Mock identification is intentionally not secure authentication. It must never be presented as suitable for a real bank.
 
-| ID | Requirement | Acceptance evidence |
+### 2. Retrieve and confirm the disputed transaction
+
+| ID | Requirement | Acceptance criterion |
 |---|---|---|
-| FR-09 | Identify a candidate customer through approved signals such as registered phone, customer ID or masked card/account reference | No confidential data disclosed before sufficient verification |
-| FR-10 | Authenticate through a registered channel, such as app push, OTP entered via DTMF or another approved factor | Human/model sees only result and assurance level, never the secret |
-| FR-11 | Treat caller ID, birth date, address and transaction knowledge as supporting risk signals, not the sole sensitive-access factor | Public facts alone cannot authenticate protected access |
-| FR-12 | Require step-up authentication according to action risk, session age, channel and anomalies | Card control and dispute submission enforce configured assurance |
-| FR-13 | Route failed or unavailable verification to a restricted human process | General guidance allowed; account disclosure and protected actions blocked |
-| FR-14 | Never request a PIN, password, full PAN, CVV or OTP spoken to a human or conversational model | Red-team tests warn, mask and escalate |
+| FR-08 | Retrieve only products where `products.customer_id` equals the identified session customer | Cross-customer access tests return no records |
+| FR-09 | Limit the dispute view to `Tarjeta Crédito` and `Tarjeta Débito` products and mask `product_number` except for the last four digits | No full card number appears in UI, prompts or logs |
+| FR-10 | Retrieve recent transactions using both `customer_id` and `product_id`, ordered by date | Result includes ID, date, amount, currency, merchant, channel and status |
+| FR-11 | Rank candidate transactions using customer clues such as amount, date, currency and merchant text | Each candidate shows a score or explanation |
+| FR-12 | Require explicit customer or human-agent confirmation of one transaction before classification or action | Case records confirmer, transaction and timestamp |
+| FR-13 | Support no-match and ambiguous-match outcomes | System asks a neutral question or hands off instead of selecting silently |
 
-### Understand, match and classify
+The backend must derive `customer_id` from the mock session. The LLM or interface cannot submit an arbitrary customer ID to retrieve transactions.
 
-| ID | Requirement | Acceptance evidence |
+### 3. Understand and classify the dispute
+
+| ID | Requirement | Acceptance criterion |
 |---|---|---|
-| FR-15 | Preserve original customer statement and create an editable structured summary with provenance | Each material field links to transcript/system source |
-| FR-16 | Extract allegation, urgency, amount/date/merchant clues, authorization claim, prior merchant contact and missing facts | Unsupported fields remain unknown |
-| FR-17 | Rank transactions within the authenticated customer scope using masked instrument, date, amount, currency and normalized merchant | Top-1/top-3 evaluated; no unrelated account exposed |
-| FR-18 | Require explicit confirmation before transaction-specific routing or action | Audit records who confirmed which transaction and when |
-| FR-19 | Ask the smallest neutral question separating remaining routes and abstain when confidence is insufficient | Below-threshold cases clarify or hand off |
-| FR-20 | Separate customer allegation from Visa condition candidate | Output contains both, alternatives, confidence and evidence gaps |
-| FR-21 | Apply versioned Visa, country and issuer policy | Trace records rule version, rationale and deadline |
-| FR-22 | Build condition-specific evidence state: present, missing, conflicting, unavailable, source and freshness | No fabricated authorization, EMV, merchant or Visa fact |
-| FR-23 | Use only approved least-privilege tools and expose accepted, pending, completed, rejected and reconciled states | Pending is never reported as complete; retries are idempotent |
-| FR-24 | Require human approval for denial, suspected misuse, high-value ambiguity, irreversible action, exception or conflicting evidence | Mandatory-review tests cannot bypass queue |
+| FR-14 | Preserve the original customer statement and create an editable structured summary | Material fields retain transcript or data provenance |
+| FR-15 | Extract allegation, authorization claim, merchant contact, expected delivery/refund, urgency and missing facts | Unsupported information remains unknown |
+| FR-16 | Separate customer allegation from the proposed Visa condition | Output contains allegation, family/code candidate, confidence and alternatives |
+| FR-17 | Ask the smallest neutral question that distinguishes remaining routes | Questions do not accuse the caller or presume fraud |
+| FR-18 | Abstain and hand off when confidence is low, evidence conflicts or the transaction is not confirmed | No forced label below the configured threshold |
+| FR-19 | Apply a versioned prototype policy to select `clarify`, `resolve`, `mock_file` or `human_review` | Decision trace records rules, evidence and missing requirements |
+| FR-20 | Build a condition-specific evidence checklist with present, missing, conflicting and unavailable states | No Visa, EMV, merchant or authorization fact is fabricated |
 
-### Human handoff
+### 4. Simulate actions without misleading the user
 
-| ID | Requirement | Acceptance evidence |
+| ID | Requirement | Acceptance criterion |
 |---|---|---|
-| FR-25 | Handoff on customer request, failed authentication, low confidence, poor transcription, accessibility need, tool failure, exception or mandatory review | Correct skilled queue selected |
-| FR-26 | Produce a concise handoff with assurance level, original request, confirmed transaction, alternatives, urgency, actions/results, evidence/gaps, dependencies, owner and update promise | Receiving agent can scan it without seeing secrets |
-| FR-27 | Show provenance and uncertainty for model-generated fields | Agent can inspect source and confidence |
-| FR-28 | Require receiving human to accept ownership and confirm/correct summary before protected action | Acceptance, edits and reasons audited |
-| FR-29 | Explain to customer why transfer occurs, what information follows and whether they stay on line | Customer-facing transfer message tested |
-| FR-30 | Preserve context when transfer fails or call drops; require re-authentication as policy dictates on reconnect | Case resumes without duplicate action or repeated story |
+| FR-21 | Mock card block/replacement, evidence retrieval and Visa filing through controlled tools | Every response contains `mock: true` and a synthetic result ID |
+| FR-22 | Represent action state as accepted, pending, completed, rejected or reconciled | Pending is never described as completed |
+| FR-23 | Make mock action retries idempotent | Repeating the same request creates no second action |
+| FR-24 | Clearly distinguish what the prototype actually calculated from what an external system would decide | Customer and reviewer views display the boundary |
 
-### Case updates and outcomes
+### 5. Handoff to a human dispute specialist
 
-| ID | Requirement | Acceptance evidence |
+| ID | Requirement | Acceptance criterion |
 |---|---|---|
-| FR-31 | Link interaction, transcript, customer, product, confirmed transaction, case and audit events | 100% lineage in prototype cases |
-| FR-32 | Capture verified preferred update channel and language | Store preference, verification state and consent |
-| FR-33 | Update on case creation, material state/evidence/deadline change, final outcome and promised interval while pending | No silent period beyond promised update time |
-| FR-34 | State case reference, current status, completed action, required customer action, owner and next update without sensitive data | Templates contain no full card data or unsupported promise |
-| FR-35 | Turn delivery failure into retry or alternate-channel work without changing case outcome | Failure visible and audited |
-| FR-36 | Give human-approved adverse outcomes in plain language with reason, evidence, options and appeal | Message matches decision trace |
+| FR-25 | Handoff on customer request, failed identification, low confidence, poor transcription, accessibility need, conflicting evidence, mock tool failure or mandatory review | Each reason maps to a visible queue/reviewer state |
+| FR-26 | Generate a summary with demo identity, confirmed language, original statement, confirmed transaction, allegation alternatives, evidence, actions, gaps and recommended next step | Reviewer can scan it without reading the full transcript |
+| FR-27 | Show provenance and uncertainty for every AI-generated material field | Reviewer can inspect source text/data and confidence |
+| FR-28 | Let the human correct the summary, classification and evidence state before accepting ownership | Edits, actor and reason are recorded |
+| FR-29 | Explain to the customer why a human is needed and what information transfers | Customer is not asked to repeat information already captured unless clarification is necessary |
 
-### Prevent human-agent and AI-agent abuse
-
-| ID | Requirement | Acceptance evidence |
-|---|---|---|
-| FR-37 | Enforce role/attribute-based access, least privilege and separation of duties | Support, analyst, reviewer and admin permissions differ |
-| FR-38 | Require agent authentication, approved reason and active case context before data access | Unlinked lookup is denied or alerted |
-| FR-39 | Mask sensitive values and restrict bulk search, export, clipboard and download by role | Ordinary agents cannot see full PAN or export populations |
-| FR-40 | Require independent approval for configured high-impact actions and overrides | Initiator cannot self-approve |
-| FR-41 | Record tamper-evident events for reads, searches, recommendations, edits, approvals, tools and communications | Actor, purpose, object, time and result reconstructable |
-| FR-42 | Detect excessive lookups, unrelated accounts, repeated overrides, unusual patterns, prompt injection and unapproved tool attempts | Alert can revoke session and never expands privilege |
-| FR-43 | Confirm material account actions to the customer through a verified channel | Unexpected action has separate reporting route |
-| FR-44 | Support session revocation, tool disablement and workflow kill switch | Security exercise stops new protected actions and preserves evidence |
-
-## Language and accent identification process
-
-1. **Ask preference:** IVR begins with a short language menu or open question. The customer's explicit choice is authoritative.
-2. **Detect cautiously:** automatic language identification evaluates several utterances and returns language candidates with confidence. It may detect code-switching.
-3. **Confirm:** when the detected language differs from the selected language, confidence is low or comprehension appears poor, ask: “Would you prefer Spanish, Portuguese or another supported language?”
-4. **Adapt:** choose a validated speech-recognition model, vocabulary and agent skill for the confirmed language. Accent is a technical ASR-quality hint only.
-5. **Monitor quality:** record word/error confidence, corrections and handoff need. Do not infer nationality or identity from voice.
-6. **Offer recovery:** the customer can change language, request an interpreter or human, slow the pace and correct the transcript at any point.
-
-The synthetic dataset's 18.67% mismatch between populated country/accent-related labels demonstrates why the system must not equate accent with country or identity.
-
-## Handoff summary schema
+## Minimum handoff object
 
 ```json
 {
-  "interaction_id": "int_...",
-  "case_id": "case_...",
-  "authentication": {"assurance_level": "STEP_UP", "method": "APP_PUSH", "verified_at": "..."},
-  "communication": {"selected_language": "es-MX", "detected_language": "es", "confidence": 0.96, "transcript_quality": 0.88},
-  "customer_request": {"original_words": "...", "accessibility_need": null},
-  "confirmed_transaction": {"transaction_id": "tx_...", "merchant": "MASKED", "amount": 1200, "currency": "MXN"},
+  "session": {"customer_id": "CLI-...", "assurance_level": "DEMO_ONLY", "method": "NAME_AND_DOCUMENT"},
+  "communication": {"confirmed_language": "es-MX", "transcript_quality": 0.88},
+  "customer_statement": {"original_text": "...", "structured_summary": "..."},
+  "confirmed_transaction": {"transaction_id": "TRX-...", "card_last4": "6475", "merchant": "Uber", "amount": 381.07, "currency": "USD"},
   "assessment": {"allegation": "UNAUTHORIZED_CARD", "visa_candidate": "10.4", "confidence": 0.91, "alternatives": []},
-  "risk": {"ongoing_credential_risk": true, "mandatory_review": true},
-  "actions": [{"name": "CARD_CONTROL", "state": "COMPLETED", "result_id": "..."}],
-  "evidence": {"present": [], "missing": [], "conflicts": []},
-  "next_step": {"owner_queue": "DISPUTE_REVIEW", "deadline": "...", "customer_update_due": "..."}
+  "evidence": {"present": [], "missing": [], "conflicting": [], "mocked": []},
+  "actions": [{"name": "CARD_BLOCK", "state": "COMPLETED", "mock": true}],
+  "handoff": {"reason": "MANDATORY_REVIEW", "recommended_next_step": "REVIEW_10_4"}
 }
 ```
 
-Raw factors, full PAN, CVV, PIN, password and spoken OTP must never enter this summary.
+### 6. Create the case and update the customer
+
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| FR-30 | Create immutable links among mock call, customer, confirmed transaction, case and audit events | Prototype lineage completeness is 100% |
+| FR-31 | End the call with case reference, current state, next step, owner and next-update time | Agent performs a concise read-back |
+| FR-32 | Generate plain-language updates for case creation, evidence request, material state change, pending interval and outcome | Message matches authoritative prototype state |
+| FR-33 | Simulate SMS, email, app or voice delivery using the recorded language and a masked destination | Delivery event is marked `mock: true` |
+| FR-34 | Record simulated delivery success/failure and create retry work on failure | Delivery does not alter dispute outcome |
+| FR-35 | Require human approval for denial, suspected misuse, policy exception or adverse outcome wording | Mandatory review cannot be bypassed |
+
+### 7. Prevent abuse in the demo
+
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| FR-36 | Scope every human and AI agent to the active mock session and case | Unrelated customer lookup is blocked |
+| FR-37 | Restrict data retrieval to approved backend functions; the model cannot issue arbitrary filesystem/data queries | Prompt-injection tests cannot broaden access |
+| FR-38 | Mask full document, phone, email and card values in UI, prompts and logs | Sensitive-field scan finds no unmasked full values |
+| FR-39 | Require a human reason for overrides and high-impact mocked actions | Audit records actor, reason and before/after state |
+| FR-40 | Log customer lookup, transaction reads, model outputs, edits, mock tools, decisions and generated messages | One trace reconstructs the end-to-end case |
+| FR-41 | Support session revocation and a prototype kill switch for mock actions | Disabled tools reject new calls and preserve prior evidence |
 
 ## Nonfunctional requirements
 
 | ID | Quality | Proposed gate |
 |---|---|---|
-| NFR-01 | Security | Zero protected actions without required customer and agent assurance; no secrets in transcript/logs |
-| NFR-02 | Privacy | Purpose limitation, minimization, masking, retention and consent tested |
-| NFR-03 | Reliability | Authoritative states, safe retry/reconciliation and duplicate protected actions <0.01% |
-| NFR-04 | Availability | Manual call-center path during AI/external failure |
-| NFR-05 | Accessibility | Assisted completion, correction, pace control and alternate verification |
-| NFR-06 | Language quality | Report language-ID accuracy, low-confidence rate, ASR word-error proxy and correction rate by confirmed language; customer can override |
-| NFR-07 | Explainability | Supporting facts, gaps, rule version and uncertainty visible |
-| NFR-08 | Auditability | 100% protected reads/writes include actor, purpose, case, time and result |
-| NFR-09 | Model quality | Macro F1 ≥0.85; unauthorized recall ≥0.95; calibration/confusion by country and language |
-| NFR-10 | Transaction match | Top-1 ≥90%; top-3 ≥98%; zero wrong-match actions in evaluation |
-| NFR-11 | Factuality | Unsupported material facts <0.5%; schema validity ≥99.5%; all low-confidence cases clarify/handoff |
-| NFR-12 | Fairness | No unexplained safety/outcome gap; accent, age, segment and country never determine rights |
-| NFR-13 | Abuse resistance | Privilege-escalation, prompt-injection and insider-abuse tests cannot access unauthorized data/tools |
-| NFR-14 | Recoverability | Dropped call, failed transfer or timeout preserves context without duplicate action |
-| NFR-15 | Communication | Status reflects authoritative state; delivery and comprehension measured separately |
+| NFR-01 | Scope clarity | 100% of simulated external actions visibly marked as mock |
+| NFR-02 | Data isolation | Zero cross-customer transactions returned in authorization tests |
+| NFR-03 | Privacy | Full card/document/contact values absent from UI, prompts, summaries and logs |
+| NFR-04 | Reliability | Mock actions are idempotent; every action has an authoritative local state |
+| NFR-05 | Recoverability | Failed transfer/model/tool preserves case context and creates no duplicate action |
+| NFR-06 | Explainability | Every classification shows evidence, gaps, alternatives, confidence and policy version |
+| NFR-07 | Model quality | Macro F1 ≥0.85 and unauthorized recall ≥0.95 on an adjudicated scenario set |
+| NFR-08 | Transaction matching | Top-1 ≥90%, top-3 ≥98%, and zero action on an unconfirmed transaction |
+| NFR-09 | Factuality | Unsupported material facts <0.5%; 100% low-confidence cases clarify or hand off |
+| NFR-10 | Language quality | Customer language can always be corrected; report detection confidence and transcript correction rate |
+| NFR-11 | Fairness | Accent, country, age and segment never determine dispute rights or adverse outcomes |
+| NFR-12 | Auditability | 100% of customer/transaction access and case mutations include actor, case, time, purpose and result |
+| NFR-13 | Usability | Reviewer can understand the handoff without reading the full transcript in at least 90% of evaluated scenarios |
+| NFR-14 | Performance | Candidate transactions and classification return within the demo latency budget; timeout falls back safely |
 
-## Service metrics
+## Evaluation metrics for this scope
 
-Measure authentication completion and abandonment, language correction, transfer rate, repeat-story rate, handoff completeness/acceptance time, same-case recontact, notification delivery/comprehension and missed promised updates. Keep wrong-match, unsafe action, override, appeal, fairness and abuse metrics beside handling time. Stop rollout if safety or rights worsen even when calls become faster.
+- Customer identification success/failure and ambiguous-match rate, reported only as a mock usability measure.
+- Language correction and transcript correction rates.
+- Transaction top-1/top-3 match and confirmation rate.
+- Allegation/Visa-candidate precision, recall, calibration and abstention.
+- Evidence completeness and fabricated-fact rate.
+- Handoff completeness, human correction, acceptance time and repeat-story rate.
+- Mock action success, duplicate action and state reconciliation.
+- Case-lineage completeness, audit coverage and blocked cross-customer access.
+- Status-message correctness and simulated delivery result.
 
 Next: [Call-center user stories](User-Stories)
