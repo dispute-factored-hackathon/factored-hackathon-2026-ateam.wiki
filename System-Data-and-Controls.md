@@ -4,7 +4,8 @@
 
 | Component | Role during the call | Output | Authority boundary |
 |:---:|---|---|---|
-| Telephony and IVR | Connect caller, capture consent and route urgency | Authenticated session and queue context | No dispute decision |
+| Telephony and IVR | Connect caller, capture consent, ask language and route urgency | Session, confirmed language and queue context | No identity or dispute decision |
+| Authentication service | Verify through registered channel and step up by action risk | Assurance level and authoritative result | Human/model never receives authentication secret |
 | Speech and language layer | Transcribe and preserve original words | Timestamped transcript with quality signal | Agent can correct; accent never determines eligibility |
 | Conversation copilot | Summarize and ask discriminating questions | Structured allegation and missing fields | Recommendation only |
 | Transaction matcher | Rank candidate card transactions | Candidates with reasons | Customer or agent confirms transaction |
@@ -13,12 +14,13 @@
 | Tool gateway | Read and update authorized systems | Authoritative result and audit event | Least privilege, idempotency and approval |
 | Human review queue | Handle ambiguity and high-risk outcomes | Approved, corrected or rejected action | Final authority for defined risk classes |
 | Case and notification service | Maintain state and explain progress | Timeline, status and messages | Cannot promise unsupported outcome |
+| Access and abuse controls | Scope human/AI agents to role, case and purpose | Decision, alert, revocation and audit event | Model cannot grant privilege; high-impact actions may require dual control |
 
 ## Data needed
 
 | Data | Why it matters | Synthetic location | Gap or production action |
 |:---:|---|:---:|---|
-| Customer | Authentication, country, language and follow-up | `customers.csv` | Add verified language and accessibility preferences |
+| Customer | Identity reference, country, language preference and follow-up | `customers.csv` | Authentication factors, verified language and accessibility preferences are absent |
 | Card product | Instrument and available controls | `products.csv` | Card network absent; Visa is a hackathon assumption |
 | Complaint | Allegation, priority, status and SLA | `complaints/**/*.csv` | Add case, origin-event and transaction links |
 | Call interaction | Wait, duration, resolution and escalation | `call_center_interactions/**/*.csv` | `Queja` is not dispute-specific |
@@ -34,6 +36,24 @@
 - Authorization claim, merchant-contact history and immediate-risk state.
 - Evidence present and missing, policy version, decision trace and tool results.
 - Owner, deadline, current state, next update time and communication preference.
+- Selected and confirmed language, language-ID confidence, transcript quality and corrections; never infer identity from accent.
+- Customer and agent assurance levels, access purpose and approval chain; never store raw authentication secrets.
+
+## Authentication boundary
+
+- Candidate lookup may use registered phone or masked customer/card reference, but disclosure waits for sufficient verification.
+- App push, keypad-entered OTP or another approved factor returns only an assurance result.
+- Caller ID and static personal facts are supporting signals, not sufficient sensitive-access factors.
+- Protected actions can require step-up authentication. Failed verification enters a restricted human path.
+- PIN, password, CVV, full PAN and spoken OTP are prohibited from prompts, transcripts, summaries and logs.
+
+## Human handoff package
+
+The receiving agent gets authentication assurance, confirmed language and transcription quality, original statement, confirmed transaction, allegation alternatives, urgency, actions with authoritative states, evidence and conflicts, pending dependency, owner and update promise. Every inferred field shows provenance and uncertainty. The receiving agent must accept ownership and confirm or correct the package.
+
+## Update delivery
+
+Use the customer's verified preferred channel and language. Send a case-created message, material state/evidence/deadline changes, the final outcome and a scheduled update when the case remains pending. Messages contain a reference, status, completed action, required action and next update, but no full card or sensitive evidence. Delivery failures create work; they do not change case state.
 
 ## Prototype versus production
 
@@ -47,4 +67,3 @@
 | Liability or denial | Human-only scenario | Legal, policy and operational approval |
 
 Next: [Metrics and prototype](Metrics-and-Prototype)
-
