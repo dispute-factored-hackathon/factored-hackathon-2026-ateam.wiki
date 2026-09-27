@@ -46,5 +46,5 @@
 | External evidence | Mock | Visa, acquirer and merchant integrations |
 | Liability or denial | Human-only scenario | Legal, policy and operational approval |
 
-Next: [Metrics and prototype](Metrics-and-Prototype.md)
+Next: [Metrics and prototype](Metrics-and-Prototype)
 

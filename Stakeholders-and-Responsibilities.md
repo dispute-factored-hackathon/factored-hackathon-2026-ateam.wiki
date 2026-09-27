@@ -38,4 +38,4 @@ sequenceDiagram
     S-->>C: Explain status, outcome and appeal
 ```
 
-Next: [Visa issuer dispute lifecycle](Visa-Issuer-Dispute-Lifecycle.md)
+Next: [Visa issuer dispute lifecycle](Visa-Issuer-Dispute-Lifecycle)

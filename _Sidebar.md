@@ -1,35 +1,35 @@
 # Dispute resolution
 
-- [Home](Home.md)
+- [Home](Home)
 
 ## Problem and context
-- [Definitions](Disputes-Fraud-Refunds-and-Chargebacks.md)
-- [Economic impact](Economic-Impact-of-Payment-Disputes.md)
-- [LATAM and payment methods](LATAM-Impact-and-Payment-Methods.md)
-- [Stakeholders](Stakeholders-and-Responsibilities.md)
+- [Definitions](Disputes-Fraud-Refunds-and-Chargebacks)
+- [Economic impact](Economic-Impact-of-Payment-Disputes)
+- [LATAM and payment methods](LATAM-Impact-and-Payment-Methods)
+- [Stakeholders](Stakeholders-and-Responsibilities)
 
 ## Visa issuer workflow
-- [Classification and codes](Visa-Classification-and-Codes.md)
-- [Issuer lifecycle](Visa-Issuer-Dispute-Lifecycle.md)
-- [Complaint taxonomy](Complaint-Categories-and-Classifier-Taxonomy.md)
+- [Classification and codes](Visa-Classification-and-Codes)
+- [Issuer lifecycle](Visa-Issuer-Dispute-Lifecycle)
+- [Complaint taxonomy](Complaint-Categories-and-Classifier-Taxonomy)
 
 ## Data and evidence
-- [Dataset overview](Dataset-Overview-and-Data-Dictionary.md)
-- [Problem and baseline](Problem-and-Baseline.md)
-- [System data and controls](System-Data-and-Controls.md)
+- [Dataset overview](Dataset-Overview-and-Data-Dictionary)
+- [Problem and baseline](Problem-and-Baseline)
+- [System data and controls](System-Data-and-Controls)
 
 ## Customer experience
-- [Personas](Customer-Personas.md)
-- [Value Proposition Canvases](Value-Proposition-Canvases.md)
-- [Current journey](Current-Call-Center-Journey.md)
-- [Future journey](Future-Journey-with-Agentic-AI.md)
+- [Personas](Customer-Personas)
+- [Value Proposition Canvases](Value-Proposition-Canvases)
+- [Current journey](Current-Call-Center-Journey)
+- [Future journey](Future-Journey-with-Agentic-AI)
 
 ## Delivery and evaluation
-- [Requirements](Functional-and-Nonfunctional-Requirements.md)
-- [Metrics and prototype](Metrics-and-Prototype.md)
-- [User stories](User-Stories.md)
+- [Requirements](Functional-and-Nonfunctional-Requirements)
+- [Metrics and prototype](Metrics-and-Prototype)
+- [User stories](User-Stories)
 
 ## Reference
-- [Glossary and limitations](Glossary-and-Limitations.md)
-- [Research sources](Research-Sources.md)
-- [Project document index](Project-Document-Index.md)
+- [Glossary and limitations](Glossary-and-Limitations)
+- [Research sources](Research-Sources)
+- [Project document index](Project-Document-Index)

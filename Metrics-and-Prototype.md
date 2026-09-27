@@ -51,5 +51,5 @@ Targets below are pilot gates, not achieved improvements. Compare matched cohort
 - Do not use sentiment, accent, age or segment for eligibility, liability or adverse treatment.
 - Stop rollout if safety, fairness or comprehension worsens even when handling time improves.
 
-Next: [Glossary and limitations](Glossary-and-Limitations.md)
+Next: [Glossary and limitations](Glossary-and-Limitations)
 

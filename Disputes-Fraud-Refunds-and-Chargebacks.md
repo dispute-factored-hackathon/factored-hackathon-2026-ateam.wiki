@@ -28,5 +28,5 @@ A refund follows the commercial relationship: the merchant agrees to return mone
 
 An unfamiliar merchant descriptor may become a recognized purchase. Transaction, authorization, entry-mode, merchant and delivery evidence can change the applicable route. The system therefore separates the **customer allegation** from the **Visa condition**.
 
-Next: [Complaint categories and classifier taxonomy](Complaint-Categories-and-Classifier-Taxonomy.md)
+Next: [Complaint categories and classifier taxonomy](Complaint-Categories-and-Classifier-Taxonomy)
 

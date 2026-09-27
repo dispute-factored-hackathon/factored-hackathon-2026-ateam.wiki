@@ -71,5 +71,5 @@ These personas describe customer jobs and failure modes, not demographic stereot
 | Evidence | Broad complaint callers span ages 21 to 84; synthetic accent labels differ in 18.67% of populated pairs |
 | Hypothesis to validate | Adaptive scripts and editable real-time summaries reduce cognitive load without reducing rights |
 
-Next: [Value Proposition Canvases](Value-Proposition-Canvases.md)
+Next: [Value Proposition Canvases](Value-Proposition-Canvases)
 

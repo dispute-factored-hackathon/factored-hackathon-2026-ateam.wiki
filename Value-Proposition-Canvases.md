@@ -42,5 +42,5 @@ Each canvas is a design hypothesis. The customer profile appears on the left and
 
 **Fit:** human guidance stays primary and AI reduces clerical burden without becoming a barrier or hidden decision-maker.
 
-Next: [Current call-center journey](Current-Call-Center-Journey.md)
+Next: [Current call-center journey](Current-Call-Center-Journey)
 

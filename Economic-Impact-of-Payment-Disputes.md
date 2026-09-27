@@ -27,5 +27,5 @@ The cost of a dispute is broader than the disputed amount.
 
 The synthetic data cannot calculate real loss, recovery or causal savings. Production financial and network-case data are required.
 
-Sources: [Research sources](Research-Sources.md)
+Sources: [Research sources](Research-Sources)
 

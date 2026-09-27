@@ -13,12 +13,12 @@ This wiki is the shared knowledge base for the Factored AI and Data Hackathon pr
 
 | Area | Pages |
 |---|---|
-| Understand the problem | [Definitions](Disputes-Fraud-Refunds-and-Chargebacks.md) · [Economic impact](Economic-Impact-of-Payment-Disputes.md) · [LATAM context](LATAM-Impact-and-Payment-Methods.md) |
-| Understand the ecosystem | [Stakeholders](Stakeholders-and-Responsibilities.md) · [Visa classification](Visa-Classification-and-Codes.md) · [Visa lifecycle](Visa-Issuer-Dispute-Lifecycle.md) |
-| Understand the evidence | [Dataset overview](Dataset-Overview-and-Data-Dictionary.md) · [Problem and baseline](Problem-and-Baseline.md) · [Complaint taxonomy](Complaint-Categories-and-Classifier-Taxonomy.md) |
-| Design the experience | [Personas](Customer-Personas.md) · [Value Proposition Canvases](Value-Proposition-Canvases.md) · [Current journey](Current-Call-Center-Journey.md) · [Future journey](Future-Journey-with-Agentic-AI.md) |
-| Build and evaluate | [System and data](System-Data-and-Controls.md) · [Requirements](Functional-and-Nonfunctional-Requirements.md) · [Metrics](Metrics-and-Prototype.md) · [User stories](User-Stories.md) |
-| Check assumptions | [Glossary](Glossary-and-Limitations.md) · [Research sources](Research-Sources.md) · [Document index](Project-Document-Index.md) |
+| Understand the problem | [Definitions](Disputes-Fraud-Refunds-and-Chargebacks) · [Economic impact](Economic-Impact-of-Payment-Disputes) · [LATAM context](LATAM-Impact-and-Payment-Methods) |
+| Understand the ecosystem | [Stakeholders](Stakeholders-and-Responsibilities) · [Visa classification](Visa-Classification-and-Codes) · [Visa lifecycle](Visa-Issuer-Dispute-Lifecycle) |
+| Understand the evidence | [Dataset overview](Dataset-Overview-and-Data-Dictionary) · [Problem and baseline](Problem-and-Baseline) · [Complaint taxonomy](Complaint-Categories-and-Classifier-Taxonomy) |
+| Design the experience | [Personas](Customer-Personas) · [Value Proposition Canvases](Value-Proposition-Canvases) · [Current journey](Current-Call-Center-Journey) · [Future journey](Future-Journey-with-Agentic-AI) |
+| Build and evaluate | [System and data](System-Data-and-Controls) · [Requirements](Functional-and-Nonfunctional-Requirements) · [Metrics](Metrics-and-Prototype) · [User stories](User-Stories) |
+| Check assumptions | [Glossary](Glossary-and-Limitations) · [Research sources](Research-Sources) · [Document index](Project-Document-Index) |
 
 ## Evidence labels
 

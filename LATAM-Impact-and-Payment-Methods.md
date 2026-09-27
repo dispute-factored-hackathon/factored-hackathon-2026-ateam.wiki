@@ -36,5 +36,5 @@ This is background research. The current scope is Visa issuer card disputes beca
 - Plain language, accessibility and a complete assisted path are essential to trust.
 - National sources use different denominators, so raw country figures are not directly comparable.
 
-Sources: [Research sources](Research-Sources.md)
+Sources: [Research sources](Research-Sources)
 

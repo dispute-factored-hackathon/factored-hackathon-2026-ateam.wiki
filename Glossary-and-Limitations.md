@@ -43,5 +43,5 @@
 - A tool action must report **success**, **failure** or **pending**. The interface must not imply completion before confirmation.
 - A charge may become recognized during the call; the workflow must support a safe stop.
 
-Return to [Home](Home.md).
+Return to [Home](Home).
 

@@ -40,5 +40,5 @@ The call center is the largest intake channel in the card dispute proxy. It comb
 - **Card call-center proxy:** card dispute proxy with `reception_channel = Call Center`.
 - **Broad complaint call:** inbound phone interaction with `contact_reason = Queja` or `reason_category = Queja`. It includes complaints beyond card disputes.
 
-Next: [Customer personas](Customer-Personas.md)
+Next: [Customer personas](Customer-Personas)
 

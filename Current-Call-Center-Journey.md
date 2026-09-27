@@ -37,5 +37,5 @@ flowchart LR
 - **Before case submission:** confirm transaction, allegation, evidence and missing fields.
 - **Before the call ends:** state owner, current status, next step and next update time.
 
-Next: [Future journey with agentic AI](Future-Journey-with-Agentic-AI.md)
+Next: [Future journey with agentic AI](Future-Journey-with-Agentic-AI)
 

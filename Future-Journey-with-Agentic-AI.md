@@ -45,5 +45,5 @@ flowchart LR
 
 If an AI or tool component fails, the call continues through a documented manual path. The system preserves collected context, labels the unavailable step and prevents duplicate financial or card-control actions when service resumes.
 
-Next: [System data and controls](System-Data-and-Controls.md)
+Next: [System data and controls](System-Data-and-Controls)
 
