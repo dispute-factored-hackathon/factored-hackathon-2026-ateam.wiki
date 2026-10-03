@@ -14,5 +14,6 @@ The wiki deduplicates the project artifacts into canonical topic pages.
 | Kickoff and challenge PDFs | Goals, controls and evaluation rigor | [Requirements](Functional-and-Nonfunctional-Requirements), [Metrics](Metrics-and-Prototype) |
 | Pitch decks and digest | Condensed narrative | Absorbed into canonical pages; decks remain presentation artifacts |
 | Flowchart SVGs | Triage and lifecycle | Searchable Mermaid on [Visa lifecycle](Visa-Issuer-Dispute-Lifecycle) |
+| Application source and CloudFormation | Implemented architecture, runtime stack and engineering tools | [Solution architecture and technology stack](Solution-Architecture-and-Technology-Stack), [Application logs](Application-Logs-and-Traces) |
 
-Original artifacts remain in the project `docs` directory. When a project document conflicts with current Visa rules, approved issuer policy or law, the authoritative source prevails.
+The GitHub Wiki is the canonical project-documentation location; the repository no longer carries a duplicate `docs` directory. When a project document conflicts with current Visa rules, approved issuer policy or law, the authoritative source prevails.

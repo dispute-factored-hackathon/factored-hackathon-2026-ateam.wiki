@@ -30,8 +30,10 @@
 - [User stories](User-Stories)
 
 ## Engineering and operations
+- [Solution architecture and technology stack](Solution-Architecture-and-Technology-Stack)
 - [LLM classifier technology decision](llm-classifier-technology-decision)
 - [Review automation setup](Review-Automation-Setup)
+- [Application logs and traces](Application-Logs-and-Traces)
 - [Database deployment handoff for a colleague](Database-Deployment-Colleague-Handoff)
 - [Database access guide for the owner](PostgreSQL-and-DuckDB-Partner-Deployment)
 

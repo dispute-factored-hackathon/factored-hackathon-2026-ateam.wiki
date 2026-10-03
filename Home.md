@@ -17,7 +17,7 @@ This wiki is the shared knowledge base for the Factored AI and Data Hackathon pr
 | Understand the ecosystem | [Stakeholders](Stakeholders-and-Responsibilities) · [Visa classification](Visa-Classification-and-Codes) · [Visa lifecycle](Visa-Issuer-Dispute-Lifecycle) |
 | Understand the evidence | [Dataset overview](Dataset-Overview-and-Data-Dictionary) · [Problem and baseline](Problem-and-Baseline) · [Complaint taxonomy](Complaint-Categories-and-Classifier-Taxonomy) |
 | Design the experience | [Personas](Customer-Personas) · [Value Proposition Canvases](Value-Proposition-Canvases) · [Current journey](Current-Call-Center-Journey) · [Future journey](Future-Journey-with-Agentic-AI) |
-| Build and evaluate | [System and data](System-Data-and-Controls) · [Requirements](Functional-and-Nonfunctional-Requirements) · [Metrics](Metrics-and-Prototype) · [User stories](User-Stories) · [Colleague database handoff](Database-Deployment-Colleague-Handoff) · [Owner database access guide](PostgreSQL-and-DuckDB-Partner-Deployment) |
+| Build and evaluate | [Architecture and technology stack](Solution-Architecture-and-Technology-Stack) · [System and data](System-Data-and-Controls) · [Requirements](Functional-and-Nonfunctional-Requirements) · [Metrics](Metrics-and-Prototype) · [User stories](User-Stories) · [Application logs](Application-Logs-and-Traces) · [Colleague database handoff](Database-Deployment-Colleague-Handoff) · [Owner database access guide](PostgreSQL-and-DuckDB-Partner-Deployment) |
 | Check assumptions | [Glossary](Glossary-and-Limitations) · [Research sources](Research-Sources) · [Document index](Project-Document-Index) |
 
 ## Evidence labels
