@@ -32,6 +32,7 @@
 ## Engineering and operations
 - [LLM classifier technology decision](llm-classifier-technology-decision)
 - [Review automation setup](Review-Automation-Setup)
+- [Application logs and traces](Application-Logs-and-Traces)
 - [Database deployment handoff for a colleague](Database-Deployment-Colleague-Handoff)
 - [Database access guide for the owner](PostgreSQL-and-DuckDB-Partner-Deployment)
 
