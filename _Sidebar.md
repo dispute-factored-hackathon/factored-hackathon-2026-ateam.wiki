@@ -29,6 +29,12 @@
 - [Metrics and prototype](Metrics-and-Prototype)
 - [User stories](User-Stories)
 
+## Engineering and operations
+- [LLM classifier technology decision](llm-classifier-technology-decision)
+- [Review automation setup](Review-Automation-Setup)
+- [Database deployment handoff for a colleague](Database-Deployment-Colleague-Handoff)
+- [Database access guide for the owner](PostgreSQL-and-DuckDB-Partner-Deployment)
+
 ## Reference
 - [Glossary and limitations](Glossary-and-Limitations)
 - [Research sources](Research-Sources)
