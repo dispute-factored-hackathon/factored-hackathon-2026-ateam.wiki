@@ -86,6 +86,7 @@ The AWS region is **South America (São Paulo), `sa-east-1`**. CloudFormation is
 | Component | Purpose | Cost/control choice |
 |---|---|---|
 | Two AWS Lambda functions | Separate short web requests from the long-running voice worker | On-demand; no continuously running compute |
+| Voice Lambda SnapStart and `live` alias | Restore the SIP webhook and worker from an optimized Python 3.12 snapshot | About USD 2.57/month for a 512 MB snapshot in São Paulo, based on the [AWS Lambda public price list](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/current/index.json); no provisioned concurrency or scheduled warmers |
 | Lambda Function URLs | Public web endpoint and signed OpenAI webhook endpoint | Avoids API Gateway and load-balancer infrastructure for the demo |
 | Amazon ECR | Stores the immutable Python Lambda container image | Scan on push; retain only the three newest tagged images |
 | AWS Secrets Manager | Stores server-side OpenAI, webhook, Jev and LangSmith credentials | Retrieved by the authorized Lambda role, never sent to the browser |
@@ -102,12 +103,15 @@ The cost-conscious stack deliberately does not create ECS/Fargate, EC2, App Runn
 | Capability | State |
 |---|---|
 | Web Lambda, voice Lambda, Function URLs, ECR, secret and CloudWatch groups | Deployed |
+| Voice published version, stable `live` alias and SnapStart optimization | **Deployed and verified `On`** |
 | LangSmith runtime project configuration | Deployed for the voice worker |
 | PostgreSQL CloudFormation stack `dispute-factored-postgres` | **Not deployed** |
 | DuckDB CloudFormation stack `dispute-factored-duckdb` | **Not deployed** |
 | Restricted colleague credential for database deployment and application-log reads | Deployed |
 
-`dev` now treats PostgreSQL as the only operational store for web and voice, populated from MotherDuck. The currently deployed application stack predates that merge and still contains obsolete mock-backend environment settings. Before the next release from `dev`, deploy a reachable PostgreSQL and update `application.yaml` with the database connection/secret and any required network configuration. Do not assume the current Lambda deployment is already using the new shared database.
+`dev` now treats PostgreSQL as the only operational store for web and voice, populated from MotherDuck. The voice infrastructure uses a published version and stable alias because SnapStart cannot optimize `$LATEST`. The currently deployed application image intentionally remains the last known-working pre-PostgreSQL image; deploying current `dev` would fail until the database stack and `DATABASE_URL` exist. Before the next release from `dev`, deploy reachable PostgreSQL and update `application.yaml` with the connection secret and any required network configuration.
+
+The stack does not use provisioned concurrency, warm-up schedules or an always-on container. SnapStart reduces Lambda runtime initialization but does not remove SIP routing, OpenAI call acceptance, Secrets Manager, database or first-model-response latency. Use the event timestamps in [Application logs and traces](Application-Logs-and-Traces) to distinguish those stages.
 
 ## Backend technologies
 
