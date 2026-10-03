@@ -30,6 +30,7 @@
 - [User stories](User-Stories)
 
 ## Engineering and operations
+- [Izzy call-agent capabilities](Call-Agent-Capabilities)
 - [Solution architecture and technology stack](Solution-Architecture-and-Technology-Stack)
 - [LLM classifier technology decision](llm-classifier-technology-decision)
 - [Review automation setup](Review-Automation-Setup)

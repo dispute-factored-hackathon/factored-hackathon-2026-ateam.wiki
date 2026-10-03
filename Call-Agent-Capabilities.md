@@ -1,0 +1,159 @@
+# Izzy call-agent capabilities
+
+Izzy is the issuer-side telephone agent for the Factored Bank demonstration. It guides a caller from language selection through synthetic identification, transaction retrieval, dispute classification and complaint creation. The experience is optimized for a spoken conversation: one question at a time, one transaction candidate at a time and short, explicit confirmations before consequential actions.
+
+> **Demo boundary:** Izzy uses synthetic customers, cards, transactions and complaints. It does not authenticate a real bank customer, move money, issue a refund, submit a chargeback to Visa/VROL or block a real card.
+
+## Capability summary
+
+| Capability | Current behavior | Authority |
+|---|---|---|
+| Receive a telephone call | Twilio routes SIP media to OpenAI Realtime; a signed webhook starts the AWS worker | Implemented |
+| Choose language and regional wording | Infers an initial language from the telephone country code, asks for confirmation and supports switching at any time | Implemented |
+| Identify the caller | Offers phone-number lookup or document-number entry through the telephone keypad | Implemented with synthetic data; not secure banking authentication |
+| Understand open speech | OpenAI Realtime transcribes and interprets natural Portuguese, Spanish or English speech | Implemented |
+| Make bounded decisions | Jev classifies choices such as language, authentication method, transaction confirmation, dispute type and satisfaction rating when confidence is sufficient | Implemented with fallback behavior |
+| Search transactions | Retrieves up to ten customer-scoped candidates, ranks them and speaks only the top candidate | Implemented |
+| Refine a search | Adds, edits or clears merchant, approximate amount, currency, date, country, city, channel and transaction-type filters | Implemented |
+| Classify the dispute | Distinguishes an unauthorized card transaction from duplicate processing after the transaction is confirmed | Implemented for the MVP scope |
+| Propose a Visa condition | Maps grounded evidence to Visa 10.3, 10.4 or 12.6.1 | Implemented as an issuer-review candidate |
+| Protect the card | For an unauthorized transaction, blocks the linked synthetic card and reports only its last four digits | Implemented in the demo backend |
+| File a complaint | Creates a synthetic complaint with the selected transaction and candidate Visa code | Implemented in the demo backend |
+| Transfer to a human | A caller can request a person at any active stage; the backend validates and attempts a fixed SIP transfer | Implemented when the destination is configured and is not the caller's own number |
+| Collect feedback | Requests an optional whole-number satisfaction rating from 1 to 5 and updates interaction metrics | Implemented |
+| Record the interaction | Creates and updates call-center interaction, transcript and survey records over the call lifecycle | Implemented |
+| Explain its role | Answers relevant questions about Izzy, the demonstration, identification, disputes, fraud and next steps | Implemented |
+| Prevent misuse | Screens prompt abuse, limits available tools by phase, scopes data to the authenticated synthetic customer and keeps actions server-owned | Implemented |
+
+## Customer journey
+
+```mermaid
+flowchart TD
+    A[Incoming SIP call] --> B[Infer language from calling code]
+    B --> C{Keep or change language?}
+    C --> D{Identify by phone or document?}
+    D -->|Phone| E[Look up calling number]
+    D -->|Document| F[Collect digits with keypad]
+    E --> G[Authenticated synthetic profile]
+    F --> G
+    G --> H[Ask what transaction has a problem]
+    H --> I[Retrieve up to 10 and rerank]
+    I --> J[Speak Top-1 candidate]
+    J -->|No, plus more detail| K[Update filters and rerank]
+    K --> I
+    J -->|No, three candidates exhausted| L[Human handoff]
+    J -->|Yes| M{What is wrong?}
+    M -->|Not authorized| N[Visa 10.3 or 10.4]
+    M -->|Charged twice| O[Visa 12.6.1]
+    M -->|Unclear| P[Ask one clarifying question]
+    P --> M
+    N --> Q[Mock card security action]
+    Q --> R[File synthetic complaint]
+    O --> R
+    R --> S[Ask optional CSAT 1–5]
+    S --> T[Close interaction]
+```
+
+The caller can explicitly request a human at any active stage. Silence, noisy or incomplete audio, repeated invalid document input, exhausted transaction guesses and selected system failures also lead to a controlled fallback rather than an invented answer.
+
+## Language and voice behavior
+
+Izzy supports three languages:
+
+- Brazilian Portuguese, with `pt-BR` as the default for Brazil;
+- Latin American Spanish, with regional handling for Argentina (`es-AR`), Colombia (`es-CO`) and Mexico (`es-MX`), plus `es-419` elsewhere in Latin America;
+- US English (`en-US`) as the default outside supported Portuguese- and Spanish-speaking contexts.
+
+The country calling code provides an initial, unverified locale hint. Izzy states that it inferred the language, asks whether to continue and preserves the selected language through identification, search, classification, complaint creation and feedback. The caller may ask to change language or regional accent during the call.
+
+## Identification and privacy controls
+
+Izzy never treats possession of the calling telephone as proof of identity. The caller chooses one of two synthetic paths:
+
+1. **Phone lookup:** the backend looks for the exact calling number in the customer repository.
+2. **Document lookup:** the caller types a document number using DTMF, presses `#` to submit and may press `*` to clear the entry.
+
+Document digits remain server-owned. They are not repeated aloud, placed in prompts, included in summaries or written to application logs. Failed document lookup is limited to three attempts before handoff. These controls reduce exposure in the demonstration but do not constitute production-grade multifactor authentication.
+
+## Transaction retrieval and ranking
+
+Izzy asks the caller to describe whatever they remember. Supported clues include:
+
+- merchant name or card-statement descriptor;
+- approximate amount rather than exact-value-only matching;
+- currency;
+- date or date range, including relative dates such as “yesterday”;
+- country and city;
+- channel, such as online or point of sale;
+- transaction type.
+
+The backend—not the language model—performs customer-scoped retrieval. It returns at most ten candidates and deterministically reranks them against all collected clues. Only the top result is spoken. Izzy tells the caller which filters are active and allows a filter to be corrected, removed or cleared.
+
+When a candidate is rejected, Izzy asks for one useful missing detail before searching again. The rejected transaction remains excluded so the system does not repeatedly suggest the same purchase. After three rejected candidates, it stops guessing and initiates the human-handoff path.
+
+## Dispute classification and Visa codes
+
+Classification begins only after the caller confirms the transaction. The MVP handles two scenarios:
+
+| Customer meaning | Internal class | Candidate Visa condition | Additional action |
+|---|---|---|---|
+| “I did not make or authorize this purchase” | `UNAUTHORIZED_CARD` | 10.3 for card-present evidence or 10.4 for card-absent evidence | Block linked synthetic card and file complaint |
+| “I recognize one purchase, but it was charged more than once” | `DUPLICATE_PROCESSING` | 12.6.1 | File complaint; do not suggest a card block |
+
+Ambiguous statements, both claims at once or missing card-environment evidence produce a focused clarification. The language model does not choose a final liability outcome. Trusted backend rules validate the evidence and map it to a candidate code. A candidate code is not proof of fraud, a liability decision or a Visa chargeback submission.
+
+## Actions and human handoff
+
+For a grounded unauthorized-card classification, the backend attempts a reversible block of the linked synthetic card. Izzy reports only the card's last four digits and never claims success unless the tool confirms it. Duplicate processing does not trigger or suggest card blocking because it does not, by itself, indicate that the card is compromised.
+
+Complaint creation stores the customer, confirmed transaction, allegation, candidate Visa condition, lifecycle status and interaction linkage. Izzy reads the complaint reference and `In Review` status only after persistence succeeds. No refund or provisional credit is issued.
+
+Human handoff is available when:
+
+- the caller explicitly asks for a human, operator, attendant or specialist;
+- document identification exhausts its allowed attempts;
+- three transaction candidates are rejected;
+- the system reaches a configured controlled-failure path.
+
+The server owns the destination number and refuses a transfer back to the same caller number. When transfer is unavailable, Izzy says so plainly rather than pretending that a person answered.
+
+## Safety and control model
+
+The AI interprets language; it does not own banking authority. Controls include:
+
+- one workflow phase stored by the server for each call;
+- only the tools valid for the current phase are exposed to the model;
+- consequential tool calls require grounded caller speech and validated arguments;
+- the model cannot directly query SQL, select another customer or invent transaction records;
+- numeric transaction filters are validated before retrieval;
+- explicit confirmation is required before classification;
+- prompt-abuse and out-of-scope requests receive bounded responses;
+- no action is announced before the backend confirms its result;
+- repeated uncertainty ends in clarification or handoff, not silent guessing.
+
+## Observability and performance
+
+Each call has a `call_id` that connects:
+
+- the signed webhook and asynchronous Lambda worker;
+- Realtime connection and response events;
+- completed customer and Izzy transcripts;
+- language and identification transitions;
+- transaction filters, ranking attempts and confirmation;
+- classification, candidate Visa code, card action and complaint result;
+- human-handoff state and CSAT.
+
+CloudWatch stores structured operational events with short retention, while LangSmith captures AI workflow traces and evaluation runs. See [Application logs and traces](Application-Logs-and-Traces) for access and query examples.
+
+The voice Lambda uses a published `live` alias with AWS Lambda SnapStart. This reduces runtime initialization without provisioned concurrency, scheduled warmers or always-on compute. It does not eliminate SIP routing, OpenAI acceptance, secret retrieval, database or first-model-response latency.
+
+## Current limitations
+
+- The supported dispute scope is limited to unauthorized-card and duplicate-processing claims.
+- Identification is intentionally synthetic and is not safe for a real bank.
+- Transactions, card blocks, complaints, ratings and handoffs use demonstration data and integrations.
+- Visa/VROL, merchants, acquirers, external evidence, provisional credit and refund rails are not connected.
+- The browser `/agent` experience is a placeholder; the working agentic experience is the telephone channel.
+- The current `dev` persistence architecture requires PostgreSQL. The deployed voice image remains the last known-working pre-PostgreSQL version until that database stack is available.
+
+Related pages: [Solution architecture and technology stack](Solution-Architecture-and-Technology-Stack), [Visa classification and codes](Visa-Classification-and-Codes), [Functional and nonfunctional requirements](Functional-and-Nonfunctional-Requirements), [System data and controls](System-Data-and-Controls), and [Future journey with agentic AI](Future-Journey-with-Agentic-AI).
