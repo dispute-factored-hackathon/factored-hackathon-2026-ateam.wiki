@@ -30,13 +30,12 @@
 - [User stories](User-Stories)
 
 ## Engineering and operations
-- [Izzy call-agent capabilities](Call-Agent-Capabilities)
+- [Izzy agent capabilities](Call-Agent-Capabilities)
 - [Solution architecture and technology stack](Solution-Architecture-and-Technology-Stack)
 - [LLM classifier technology decision](llm-classifier-technology-decision)
 - [Review automation setup](Review-Automation-Setup)
 - [Application logs and traces](Application-Logs-and-Traces)
-- [Database deployment handoff for a colleague](Database-Deployment-Colleague-Handoff)
-- [Database access guide for the owner](PostgreSQL-and-DuckDB-Partner-Deployment)
+- [Operational database and bootstrap](Operational-Database-and-Bootstrap)
 
 ## Reference
 - [Glossary and limitations](Glossary-and-Limitations)

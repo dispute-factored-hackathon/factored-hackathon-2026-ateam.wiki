@@ -1,11 +1,12 @@
 # Application logs and traces
 
-The deployed demo writes its operational logs to two CloudWatch log groups in `sa-east-1`:
+The deployed demo writes its operational logs to three CloudWatch log groups in `sa-east-1`:
 
 - `/aws/lambda/dispute-factored-demo-sip` — voice agent, SIP/OpenAI webhook, Realtime events, transcripts, authentication, transaction search, Visa classification, complaints, card blocking, and human handoff;
-- `/aws/lambda/dispute-factored-demo-web` — web application Lambda runtime and errors.
+- `/aws/lambda/dispute-factored-demo-web` — web application Lambda runtime and errors;
+- `/aws/lambda/dispute-factored-demo-database-bootstrap` — Alembic migration, application-role grants, Izzy service-agent verification and MotherDuck seed execution.
 
-The restricted colleague credential can read and query only these two groups. It cannot change or delete logs, invoke Lambda functions, read application secrets, or inspect unrelated log groups.
+Operational access should be read-only and scoped to these three groups. It does not require permission to change or delete logs, invoke Lambda functions, read application secrets, or inspect unrelated log groups.
 
 Quick commands:
 
@@ -17,6 +18,9 @@ aws logs tail /aws/lambda/dispute-factored-demo-sip \
   --since 30m --format short
 
 aws logs tail /aws/lambda/dispute-factored-demo-web \
+  --since 30m --format short
+
+aws logs tail /aws/lambda/dispute-factored-demo-database-bootstrap \
   --since 30m --format short
 ```
 
@@ -33,4 +37,6 @@ fields @timestamp, @message
 
 Compare `webhook.gateway.ready` with `webhook.handler.started`, `sip.accept.completed`, `realtime.sideband.connected` and the first-response events. The deployed function keeps Lambda system logs at `WARN` to reduce log volume, so platform `REPORT` records and `@restoreDuration` are normally suppressed. Temporarily enabling `INFO` is appropriate for a dedicated platform benchmark, but is not needed for routine monitoring.
 
-The complete colleague-facing guide, including CloudFormation events, GitHub Actions, Twilio, LangSmith, OpenAI, local logs, filters, and an investigation checklist, is maintained in [`APPLICATION_LOGS.md`](https://github.com/dispute-factored-hackathon/dispute-factored-hackathon/blob/dev/APPLICATION_LOGS.md).
+For a successful database release, the bootstrap invocation returns `status=ready` and `service_agent_id=AGENT-IZZY`. Treat a missing result or a migration/seed exception as a failed deployment; runtime Lambdas must not attempt owner-level repair.
+
+The repository README and [Operational database and bootstrap](Operational-Database-and-Bootstrap) page document the current deployment and data flow. CloudFormation events, GitHub Actions, Twilio, LangSmith and OpenAI provider consoles provide the remaining operational evidence.

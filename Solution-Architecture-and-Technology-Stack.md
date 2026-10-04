@@ -4,9 +4,9 @@ This page describes the implemented hackathon solution, the cloud resources that
 
 ## Solution at a glance
 
-The project has two customer channels over one issuer-side dispute domain:
+The project has web and telephone interfaces over one issuer-side dispute domain:
 
-- **Factored Bank web application:** customers can sign in to a synthetic profile, view cards and transactions, inspect complaints, edit a profile and use the Shady Business purchase simulator.
+- **Factored Bank web application and Izzy chat:** customers can sign in to a synthetic profile, view cards and transactions, inspect complaints, edit a profile, use the Shady Business purchase simulator and open a streaming dispute chat from the Izzy tab or a transaction.
 - **Izzy telephone agent:** a caller chooses language, completes mocked identification, describes a card transaction, confirms a ranked result, classifies the issue as unauthorized or duplicate, and receives a synthetic complaint reference and Visa condition code. Fraud can trigger a mock card block; defined cases can transfer through SIP REFER to a fixed human destination.
 
 The language model interprets speech and proposes structured tool calls. The backend remains authoritative for identity, customer scope, transaction access, ranking, Visa mapping, card state, complaint persistence and handoff destination.
@@ -91,25 +91,30 @@ The AWS region is **South America (São Paulo), `sa-east-1`**. CloudFormation is
 | Amazon ECR | Stores the immutable Python Lambda container image | Scan on push; retain only the three newest tagged images |
 | AWS Secrets Manager | Stores server-side OpenAI, webhook, Jev and LangSmith credentials | Retrieved by the authorized Lambda role, never sent to the browser |
 | CloudWatch Logs | JSON platform/application logs for web and SIP workers | Current deployed retention is three days |
+| Aurora PostgreSQL Serverless v2 | Shared operational state for web, chat and voice | Private, encrypted, 0–1 ACU and auto-pauses after five idle minutes |
+| Database bootstrap Lambda | Runs migrations, grants and synthetic seed after deployment | Owner credential is isolated from runtime Lambdas; advisory lock makes retries safe |
+| `t4g.micro` egress instance | Outbound access from private Lambdas to OpenAI, MotherDuck and AWS APIs | Lower fixed cost than a managed NAT Gateway; no inbound rule |
 | IAM roles and policies | Separate Lambda runtime, GitHub deploy and colleague database/log permissions | Least privilege and named-resource scope |
 | GitHub Actions OIDC | Obtains short-lived AWS deployment credentials | No long-lived AWS key in GitHub Actions |
 | Docker/BuildKit | Produces one reproducible Linux `x86_64` Lambda image | Same image, different Lambda commands for web and voice |
 | CloudFormation | Creates ECR/secrets bootstrap and application runtime stacks | Repeatable deployment and reviewable changes |
 
-The cost-conscious stack deliberately does not create ECS/Fargate, EC2, App Runner, API Gateway, an Application Load Balancer, NAT Gateway, Route 53 or ACM.
+The cost-conscious stack deliberately does not create ECS/Fargate, App Runner, API Gateway, an Application Load Balancer, a managed NAT Gateway, Route 53 or ACM. The only continuously running compute is the small outbound-only EC2 egress instance; web, voice and database application compute remain on demand.
 
-### Verified deployment state — 3 October 2026
+### Verified deployment state — 4 October 2026
 
 | Capability | State |
 |---|---|
 | Web Lambda, voice Lambda, Function URLs, ECR, secret and CloudWatch groups | Deployed |
 | Voice published version, stable `live` alias and SnapStart optimization | **Deployed and verified `On`** |
 | LangSmith runtime project configuration | Deployed for the voice worker |
-| PostgreSQL CloudFormation stack `dispute-factored-postgres` | **Not deployed** |
-| DuckDB CloudFormation stack `dispute-factored-duckdb` | **Not deployed** |
-| Restricted colleague credential for database deployment and application-log reads | Deployed |
+| Private Aurora PostgreSQL stack `dispute-factored-database` | **Deployed and connected to web, chat and voice** |
+| Database bootstrap Lambda | **Deployed; migrations, grants, Izzy and lakehouse seed verified** |
+| Synthetic operational sample | 100 customers, 159 cards, 1,925 transactions and 56 complaints at verification time |
+| Izzy service-agent record | **Verified as `AGENT-IZZY`** |
+| DuckDB | Optional local analytics only; not part of the deployed request path |
 
-`dev` now treats PostgreSQL as the only operational store for web and voice, populated from MotherDuck. The voice infrastructure uses a published version and stable alias because SnapStart cannot optimize `$LATEST`. The currently deployed application image intentionally remains the last known-working pre-PostgreSQL image; deploying current `dev` would fail until the database stack and `DATABASE_URL` exist. Before the next release from `dev`, deploy reachable PostgreSQL and update `application.yaml` with the connection secret and any required network configuration.
+PostgreSQL is now the deployed operational store for the web application, Izzy web chat and Izzy voice workflow. MotherDuck remains the read-only source for the initial synthetic sample. New Shady Business purchases, complaints, interactions, transcripts and ratings are written to PostgreSQL and are immediately available to the other channels. The database is private; runtime Lambdas use the restricted `factored_app` role, while the dedicated bootstrap Lambda alone can access the owner credential.
 
 The stack does not use provisioned concurrency, warm-up schedules or an always-on container. SnapStart reduces Lambda runtime initialization but does not remove SIP routing, OpenAI call acceptance, Secrets Manager, database or first-model-response latency. Use the event timestamps in [Application logs and traces](Application-Logs-and-Traces) to distinguish those stages.
 
@@ -210,7 +215,7 @@ flowchart LR
 | psycopg | Source/target connectivity, bound parameters and transactional batch inserts |
 | Alembic | Repeatable schema evolution, including call-center telemetry tables |
 | Docker Compose | Reproducible local PostgreSQL environment and persistent local volume |
-| DuckDB | Optional analytical engine and portable artifact target; its AWS stack is prepared but not deployed |
+| DuckDB | Optional local analytical engine and portable artifact target; not a deployed runtime service |
 | pandas, Matplotlib, Seaborn and WordCloud | Optional notebook/analytics dependency group for exploration and charts; not in the runtime image |
 | Repository contracts and test fakes | Deterministic tests across persistence implementations without shipping in-memory production data |
 
@@ -233,7 +238,7 @@ Not present: dbt, Airflow, Kafka, Spark, a feature store, a vector database or a
 - Only unauthorized-card and duplicate-processing scenarios currently reach Visa codes.
 - Visa, merchant, acquirer and core-banking integrations are mocked.
 - The system creates a synthetic issuer complaint, not a Visa chargeback or refund.
-- The `/agent` browser chat is still a placeholder; the working agentic journey is the telephone channel.
-- PostgreSQL and DuckDB cloud deployment must be completed and connected before releasing the current `dev` persistence architecture.
+- The `/agent` browser chat and telephone agent share the same domain and PostgreSQL data, but only the telephone channel currently supports live SIP human transfer.
+- PostgreSQL is deployed and shared across channels; DuckDB remains optional and outside the application request path.
 
-Related pages: [System data and controls](System-Data-and-Controls) · [Functional and non-functional requirements](Functional-and-Nonfunctional-Requirements) · [Visa classification](Visa-Classification-and-Codes) · [Metrics and prototype](Metrics-and-Prototype) · [Application logs](Application-Logs-and-Traces)
+Related pages: [Operational database and bootstrap](Operational-Database-and-Bootstrap) · [System data and controls](System-Data-and-Controls) · [Functional and non-functional requirements](Functional-and-Nonfunctional-Requirements) · [Visa classification](Visa-Classification-and-Codes) · [Metrics and prototype](Metrics-and-Prototype) · [Application logs](Application-Logs-and-Traces)

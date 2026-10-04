@@ -1,6 +1,6 @@
-# Izzy call-agent capabilities
+# Izzy agent capabilities
 
-Izzy is the issuer-side telephone agent for the Factored Bank demonstration. It guides a caller from language selection through synthetic identification, transaction retrieval, dispute classification and complaint creation. The experience is optimized for a spoken conversation: one question at a time, one transaction candidate at a time and short, explicit confirmations before consequential actions.
+Izzy is the issuer-side dispute agent for the Factored Bank demonstration. The telephone channel guides a caller from language selection through synthetic identification, transaction retrieval, dispute classification and complaint creation. The authenticated web-chat channel reuses the same dispute domain without asking the customer to identify again.
 
 > **Demo boundary:** Izzy uses synthetic customers, cards, transactions and complaints. It does not authenticate a real bank customer, move money, issue a refund, submit a chargeback to Visa/VROL or block a real card.
 
@@ -9,6 +9,7 @@ Izzy is the issuer-side telephone agent for the Factored Bank demonstration. It 
 | Capability | Current behavior | Authority |
 |---|---|---|
 | Receive a telephone call | Twilio routes SIP media to OpenAI Realtime; a signed webhook starts the AWS worker | Implemented |
+| Handle authenticated web chat | Streams multilingual replies, presents up to three transaction options and reuses the call workflow for classification, card protection, complaint filing and CSAT | Implemented |
 | Choose language and regional wording | Infers an initial language from the telephone country code, asks for confirmation and supports switching at any time | Implemented |
 | Identify the caller | Offers phone-number lookup or document-number entry through the telephone keypad | Implemented with synthetic data; not secure banking authentication |
 | Understand open speech | OpenAI Realtime transcribes and interprets natural Portuguese, Spanish or English speech | Implemented |
@@ -55,6 +56,12 @@ flowchart TD
 ```
 
 The caller can explicitly request a human at any active stage. Silence, noisy or incomplete audio, repeated invalid document input, exhausted transaction guesses and selected system failures also lead to a controlled fallback rather than an invented answer.
+
+### Web-chat variation
+
+The `/agent` page receives the customer from the authenticated web session and therefore does not repeat telephone language detection or synthetic identification. A chat can start from the Izzy menu or directly from a transaction's **Report** action. The server accepts only transactions belonging to that customer.
+
+The chat uses a LangGraph workflow and the same backend services as the telephone agent. It searches only card purchases, offers no more than three customer-scoped matches, requires explicit selection and confirmation, maps supported claims to the same Visa candidate codes, blocks only the linked synthetic card for grounded unauthorized claims, and files a complaint only after the customer agrees. Interaction, transcript and satisfaction records use channel `Web Chat`. Live human SIP transfer is telephone-only; web chat offers the configured phone line instead.
 
 ## Language and voice behavior
 
@@ -145,6 +152,8 @@ Each call has a `call_id` that connects:
 
 CloudWatch stores structured operational events with short retention, while LangSmith captures AI workflow traces and evaluation runs. See [Application logs and traces](Application-Logs-and-Traces) for access and query examples.
 
+Izzy also exists as the canonical `AGENT-IZZY` row in PostgreSQL `service_agents`. Alembic creates the initial row and every AWS database bootstrap idempotently verifies it, so a missing record is repaired without resetting an existing agent's accumulated metrics. Calls and web chats link their interaction, transcript and optional satisfaction survey to that record. Creating an interaction increments `total_monthly_interactions`; a valid 1–5 rating recalculates `avg_csat`.
+
 The voice Lambda uses a published `live` alias with AWS Lambda SnapStart. This reduces runtime initialization without provisioned concurrency, scheduled warmers or always-on compute. It does not eliminate SIP routing, OpenAI acceptance, secret retrieval, database or first-model-response latency.
 
 ## Current limitations
@@ -153,7 +162,7 @@ The voice Lambda uses a published `live` alias with AWS Lambda SnapStart. This r
 - Identification is intentionally synthetic and is not safe for a real bank.
 - Transactions, card blocks, complaints, ratings and handoffs use demonstration data and integrations.
 - Visa/VROL, merchants, acquirers, external evidence, provisional credit and refund rails are not connected.
-- The browser `/agent` experience is a placeholder; the working agentic experience is the telephone channel.
-- The current `dev` persistence architecture requires PostgreSQL. The deployed voice image remains the last known-working pre-PostgreSQL version until that database stack is available.
+- The browser `/agent` experience is implemented, but live SIP human transfer remains telephone-only and active chat workflow state is still process-local.
+- Private Aurora PostgreSQL is deployed and shared by voice, web chat and the web application. MotherDuck supplies the initial synthetic sample; new demo activity remains in PostgreSQL.
 
-Related pages: [Solution architecture and technology stack](Solution-Architecture-and-Technology-Stack), [Visa classification and codes](Visa-Classification-and-Codes), [Functional and nonfunctional requirements](Functional-and-Nonfunctional-Requirements), [System data and controls](System-Data-and-Controls), and [Future journey with agentic AI](Future-Journey-with-Agentic-AI).
+Related pages: [Solution architecture and technology stack](Solution-Architecture-and-Technology-Stack), [Operational database and bootstrap](Operational-Database-and-Bootstrap), [Visa classification and codes](Visa-Classification-and-Codes), [Functional and nonfunctional requirements](Functional-and-Nonfunctional-Requirements), [System data and controls](System-Data-and-Controls), and [Future journey with agentic AI](Future-Journey-with-Agentic-AI).
