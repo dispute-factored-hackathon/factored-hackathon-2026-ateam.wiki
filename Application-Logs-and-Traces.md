@@ -49,6 +49,8 @@ Use CloudWatch Metrics for `AWS/Lambda`, function `dispute-factored-demo-web`, a
 
 Before the optimization, observed cold `Duration` p99 was around 19–20.5 seconds while repeated warm HTTP requests were around 0.10–0.15 seconds. Treat a return of that shape as a cold dependency or lost warm environment, not as normal page rendering.
 
+The post-deployment 20-request check on 4 October 2026 measured p95 of 132 ms for `/health`, 124 ms for `/login` and 106 ms for `/static/css/global.css`. Use these as a warm baseline, not as an SLA or proof that every future Lambda invocation will avoid a cold start.
+
 From the repository, measure the user-visible public shell:
 
 ```bash

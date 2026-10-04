@@ -240,6 +240,8 @@ Not present: dbt, Airflow, Kafka, Spark, a feature store, a vector database or a
 
 Before the lazy-runtime change, CloudWatch showed web cold invocations around **19–20.5 seconds**, despite warm external requests completing in roughly **0.10–0.15 seconds**. A fresh local application import measured about **5.16 seconds**. Deferring PostgreSQL, LangGraph and OpenAI initialization until their routes need them reduced that import to approximately **1.02–1.07 seconds**—about an 80% reduction—and keeps the login/static path independent of those systems.
 
+After the 4 October 2026 deployment, a 20-request external run measured p95 of **132 ms** for `/health`, **124 ms** for `/login` and **106 ms** for the global CSS asset. The web Lambda was verified active at 1,024 MB, and the five-minute EventBridge rule was verified enabled with the web function as its sole target.
+
 Run focused local regression coverage:
 
 ```bash
