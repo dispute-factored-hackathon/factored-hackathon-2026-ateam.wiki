@@ -37,6 +37,28 @@ fields @timestamp, @message
 
 Compare `webhook.gateway.ready` with `webhook.handler.started`, `sip.accept.completed`, `realtime.sideband.connected` and the first-response events. The deployed function keeps Lambda system logs at `WARN` to reduce log volume, so platform `REPORT` records and `@restoreDuration` are normally suppressed. Temporarily enabling `INFO` is appropriate for a dedicated platform benchmark, but is not needed for routine monitoring.
 
+## Web latency and cold-start monitoring
+
+The web Lambda uses lazy PostgreSQL/chat initialization, 1,024 MB memory and a five-minute EventBridge warm-up. The deploy script also invokes `{"warmup": true}` before declaring the release ready. These controls reduce cold-start frequency and keep HTML/static requests lightweight, but do not create an availability guarantee.
+
+Use CloudWatch Metrics for `AWS/Lambda`, function `dispute-factored-demo-web`, and graph:
+
+- `Duration` at p50, p95 and p99 rather than only Average;
+- `Errors` and `Throttles` as counts;
+- `ConcurrentExecutions` when diagnosing traffic bursts.
+
+Before the optimization, observed cold `Duration` p99 was around 19–20.5 seconds while repeated warm HTTP requests were around 0.10–0.15 seconds. Treat a return of that shape as a cold dependency or lost warm environment, not as normal page rendering.
+
+From the repository, measure the user-visible public shell:
+
+```bash
+uv run python scripts/performance_smoke.py \
+  https://dss4vbay7fkct4nmk2chl2eioa0lkaog.lambda-url.sa-east-1.on.aws \
+  --runs 10 --max-p95-ms 1000
+```
+
+The JSON output reports p50, p95 and maximum latency independently for `/health`, `/login` and `/static/css/global.css`. If only the first request is slow, investigate Lambda/database/chat initialization. If every request is slow, investigate network routing, errors, throttling or downstream waits. Chat latency must be measured separately because it intentionally includes database and model work.
+
 For a successful database release, the bootstrap invocation returns `status=ready` and `service_agent_id=AGENT-IZZY`. Treat a missing result or a migration/seed exception as a failed deployment; runtime Lambdas must not attempt owner-level repair.
 
 The repository README and [Operational database and bootstrap](Operational-Database-and-Bootstrap) page document the current deployment and data flow. CloudFormation events, GitHub Actions, Twilio, LangSmith and OpenAI provider consoles provide the remaining operational evidence.

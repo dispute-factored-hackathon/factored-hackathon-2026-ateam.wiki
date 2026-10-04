@@ -23,6 +23,7 @@ flowchart LR
 
     Browser[Browser customer] --> WebURL[Web Lambda Function URL]
     WebURL --> FastAPI[FastAPI API and static frontend]
+    Schedule[EventBridge every 5 minutes] -->|warm runtime| WebURL
     FastAPI --> Domain
 
     Domain --> Repositories[Repository contracts]
@@ -86,7 +87,9 @@ The AWS region is **South America (São Paulo), `sa-east-1`**. CloudFormation is
 | Component | Purpose | Cost/control choice |
 |---|---|---|
 | Two AWS Lambda functions | Separate short web requests from the long-running voice worker | On-demand; no continuously running compute |
-| Voice Lambda SnapStart and `live` alias | Restore the SIP webhook and worker from an optimized Python 3.12 snapshot | About USD 2.57/month for a 512 MB snapshot in São Paulo, based on the [AWS Lambda public price list](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/current/index.json); no provisioned concurrency or scheduled warmers |
+| Web Lambda lazy runtime and 1,024 MB memory | Serve HTML/static assets without waiting for PostgreSQL, LangGraph or OpenAI; give initialization more CPU | Dependencies initialize only for their API path |
+| EventBridge web warm-up | Initialize the web database and chat runtimes every five minutes and immediately after deployment | About 8,640 short invocations in a 30-day month; normal Lambda/EventBridge charges, normally within free tiers |
+| Voice Lambda SnapStart and `live` alias | Restore the SIP webhook and worker from an optimized Python 3.12 snapshot | About USD 2.57/month for a 512 MB snapshot in São Paulo, based on the [AWS Lambda public price list](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/current/index.json); no provisioned concurrency |
 | Lambda Function URLs | Public web endpoint and signed OpenAI webhook endpoint | Avoids API Gateway and load-balancer infrastructure for the demo |
 | Amazon ECR | Stores the immutable Python Lambda container image | Scan on push; retain only the three newest tagged images |
 | AWS Secrets Manager | Stores server-side OpenAI, webhook, Jev and LangSmith credentials | Retrieved by the authorized Lambda role, never sent to the browser |
@@ -116,7 +119,7 @@ The cost-conscious stack deliberately does not create ECS/Fargate, App Runner, A
 
 PostgreSQL is now the deployed operational store for the web application, Izzy web chat and Izzy voice workflow. MotherDuck remains the read-only source for the initial synthetic sample. New Shady Business purchases, complaints, interactions, transcripts and ratings are written to PostgreSQL and are immediately available to the other channels. The database is private; runtime Lambdas use the restricted `factored_app` role, while the dedicated bootstrap Lambda alone can access the owner credential.
 
-The stack does not use provisioned concurrency, warm-up schedules or an always-on container. SnapStart reduces Lambda runtime initialization but does not remove SIP routing, OpenAI call acceptance, Secrets Manager, database or first-model-response latency. Use the event timestamps in [Application logs and traces](Application-Logs-and-Traces) to distinguish those stages.
+The stack does not use provisioned concurrency or an always-on application container. The web schedule is a low-volume best-effort optimization rather than an availability guarantee: Lambda may still recycle or scale environments. SnapStart reduces voice runtime initialization but does not remove SIP routing, OpenAI call acceptance, Secrets Manager, database or first-model-response latency. Use the event timestamps and percentile metrics in [Application logs and traces](Application-Logs-and-Traces) to distinguish those stages.
 
 ## Backend technologies
 
@@ -168,6 +171,7 @@ There is no React, Vue, Angular, Tailwind, Node package manager or frontend buil
 | OpenAI project activity | Realtime/API project usage and service-level activity | Project and approximate time |
 | GitHub Actions | Tests, lint, security scans, build, deploy and smoke tests | Commit, PR and workflow run |
 | Health/smoke tests | `/health`, login page and rejected unsigned webhook | Deployment revision |
+| Performance regression tests | Fresh import budget, public-shell dependency isolation, local warm p95 and deployed HTTP p50/p95/max | Test run and deployment revision |
 
 See [Application logs and traces](Application-Logs-and-Traces) for commands and access boundaries.
 
@@ -225,12 +229,32 @@ Not present: dbt, Airflow, Kafka, Spark, a feature store, a vector database or a
 
 ## Engineering quality and delivery
 
-- **Testing:** Pytest, unittest-compatible tests, integration gates and synthetic fixtures.
+- **Testing:** Pytest, unittest-compatible tests, integration gates, synthetic fixtures, full Izzy chat/workflow tests and explicit performance budgets.
 - **Code quality:** Ruff formatting/linting, Coverage.py, Radon and optional SonarQube Cloud.
 - **Security:** Semgrep SAST, optional Gitleaks history scan, least-privilege IAM and signed webhook validation.
 - **Delivery:** GitFlow-style branches and pull requests; GitHub Actions validates PRs and deploys merged `main` revisions/releases/manual `main` runs.
 - **Packaging:** `uv.lock`, multi-stage Docker build and immutable ECR tags.
-- **Smoke checks:** web health/login checks and rejection of unsigned OpenAI webhooks after deployment.
+- **Smoke checks:** web health/login/static latency, post-deploy runtime warm-up and rejection of unsigned OpenAI webhooks after deployment.
+
+## Performance baseline and verification
+
+Before the lazy-runtime change, CloudWatch showed web cold invocations around **19–20.5 seconds**, despite warm external requests completing in roughly **0.10–0.15 seconds**. A fresh local application import measured about **5.16 seconds**. Deferring PostgreSQL, LangGraph and OpenAI initialization until their routes need them reduced that import to approximately **1.02–1.07 seconds**—about an 80% reduction—and keeps the login/static path independent of those systems.
+
+Run focused local regression coverage:
+
+```bash
+uv run pytest tests/performance tests/webapp/test_app_startup.py \
+  tests/webapp/test_izzy_chat.py tests/webapp/test_web_aws_lambda.py -q
+```
+
+Run the dependency-free deployed smoke benchmark:
+
+```bash
+uv run python scripts/performance_smoke.py \
+  https://YOUR-WEB-FUNCTION-URL --runs 10 --max-p95-ms 1000
+```
+
+These thresholds are regression budgets, not an SLA. Monitor public-shell latency, first data request and first chat turn independently; collapsing them into one average hides exactly the cold dependency that needs attention.
 
 ## Key constraints
 
