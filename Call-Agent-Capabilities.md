@@ -10,7 +10,7 @@ Izzy is the issuer-side dispute agent for the Factored Bank demonstration. The t
 |---|---|---|
 | Receive a telephone call | Twilio routes SIP media to OpenAI Realtime; a signed webhook starts the AWS worker | Implemented |
 | Handle authenticated web chat | Streams multilingual replies, presents up to three transaction options and reuses the call workflow for classification, card protection, complaint filing and CSAT | Implemented |
-| Choose language and regional wording | Infers an initial language from the telephone country code, asks for confirmation and supports switching at any time | Implemented |
+| Choose language and regional wording | A registered phone uses the profile's saved language/accent without a redundant question; an unknown phone uses its country code as an unverified hint and asks for confirmation | Implemented; switching remains available at any time |
 | Identify the caller | Offers phone-number lookup or document-number entry through the telephone keypad | Implemented with synthetic data; not secure banking authentication |
 | Understand open speech | OpenAI Realtime transcribes and interprets natural Portuguese, Spanish or English speech | Implemented |
 | Make bounded decisions | Jev classifies choices such as language, authentication method, transaction confirmation, dispute type and satisfaction rating when confidence is sufficient | Implemented with fallback behavior |
@@ -30,29 +30,32 @@ Izzy is the issuer-side dispute agent for the Factored Bank demonstration. The t
 
 ```mermaid
 flowchart TD
-    A[Incoming SIP call] --> B[Infer language from calling code]
-    B --> C{Keep or change language?}
-    C --> D{Identify by phone or document?}
-    D -->|Phone| E[Look up calling number]
-    D -->|Document| F[Collect digits with keypad]
-    E --> G[Authenticated synthetic profile]
-    F --> G
-    G --> H[Ask what transaction has a problem]
-    H --> I[Retrieve up to 10 and rerank]
-    I --> J[Speak Top-1 candidate]
-    J -->|No, plus more detail| K[Update filters and rerank]
-    K --> I
-    J -->|No, three candidates exhausted| L[Human handoff]
-    J -->|Yes| M{What is wrong?}
-    M -->|Not authorized| N[Visa 10.3 or 10.4]
-    M -->|Charged twice| O[Visa 12.6.1]
-    M -->|Unclear| P[Ask one clarifying question]
-    P --> M
-    N --> Q[Mock card security action]
-    Q --> R[File synthetic complaint]
-    O --> R
-    R --> S[Ask optional CSAT 1–5]
-    S --> T[Close interaction]
+    A[Incoming SIP call] --> B{Registered phone?}
+    B -->|Yes| C[Load saved language and regional accent]
+    B -->|No| D[Infer locale from calling code]
+    D --> E{Keep or change language?}
+    C --> F{Authenticate by phone or document?}
+    E --> F
+    F -->|Phone| G[Verify calling number]
+    F -->|Document| H[Collect digits with keypad]
+    G --> I[Authenticated synthetic profile]
+    H --> I
+    I --> J[Ask what transaction has a problem]
+    J --> K[Retrieve up to 10 and rerank]
+    K --> L[Speak Top-1 candidate]
+    L -->|No, plus more detail| M[Update filters and rerank]
+    M --> K
+    L -->|No, three candidates exhausted| N[Human handoff]
+    L -->|Yes| O{What is wrong?}
+    O -->|Not authorized| P[Visa 10.3 or 10.4]
+    O -->|Charged twice| Q[Visa 12.6.1]
+    O -->|Unclear| R[Ask one clarifying question]
+    R --> O
+    P --> S[Mock card security action]
+    S --> T[File synthetic complaint]
+    Q --> T
+    T --> U[Ask optional CSAT 1–5]
+    U --> V[Close interaction]
 ```
 
 The caller can explicitly request a human at any active stage. Silence, noisy or incomplete audio, repeated invalid document input, exhausted transaction guesses and selected system failures also lead to a controlled fallback rather than an invented answer.
@@ -71,13 +74,15 @@ Izzy supports three languages:
 - Latin American Spanish, with regional handling for Argentina (`es-AR`), Colombia (`es-CO`) and Mexico (`es-MX`), plus `es-419` elsewhere in Latin America;
 - US English (`en-US`) as the default outside supported Portuguese- and Spanish-speaking contexts.
 
-The country calling code provides an initial, unverified locale hint. Izzy states that it inferred the language, asks whether to continue and preserves the selected language through identification, search, classification, complaint creation and feedback. The caller may ask to change language or regional accent during the call.
+When the complete calling number matches one active synthetic profile, Izzy uses that profile's saved language and regional accent, greets the caller and proceeds directly to authentication-method choice. This lookup supplies conversation preferences only; it does not authenticate the person. The available profile choices are American English, Brazilian Portuguese, Argentine Spanish, Colombian Spanish and Mexican Spanish.
+
+When the number is unknown or ambiguous, its country calling code provides only an unverified locale hint. Izzy states the inferred language, asks whether to continue and then proceeds to authentication. The caller may change language or regional accent at any time in either path.
 
 ## Identification and privacy controls
 
 Izzy never treats possession of the calling telephone as proof of identity. The caller chooses one of two synthetic paths:
 
-1. **Phone lookup:** the backend looks for the exact calling number in the customer repository.
+1. **Phone lookup:** after the caller explicitly chooses phone authentication, the backend verifies the exact calling number in the customer repository. A pre-call match used for language selection is not authentication.
 2. **Document lookup:** the caller types a document number using DTMF, presses `#` to submit and may press `*` to clear the entry.
 
 Document digits remain server-owned. They are not repeated aloud, placed in prompts, included in summaries or written to application logs. Failed document lookup is limited to three attempts before handoff. These controls reduce exposure in the demonstration but do not constitute production-grade multifactor authentication.
@@ -121,6 +126,8 @@ Human handoff is available when:
 - document identification exhausts its allowed attempts;
 - three transaction candidates are rejected;
 - the system reaches a configured controlled-failure path.
+
+Izzy states during the opening that a human operator may be requested at any time. The `request_human` control remains available across language, authentication, transaction search, classification and satisfaction phases.
 
 The server owns the destination number and refuses a transfer back to the same caller number. When transfer is unavailable, Izzy says so plainly rather than pretending that a person answered.
 
