@@ -23,6 +23,6 @@
 ## Project evidence
 
 15. Hackathon synthetic dataset: customers, products, transactions, complaints, interactions, transcripts, digital events and surveys. Analysis performed September 2026.
+16. **Agentic Visa dispute resolution for an issuer**, central project document, issuer perspective, Mexico/Colombia/Argentina, September 2026. Its content is integrated through the [central research document](Central-Research-Document) and linked topic pages.
 
 Current licensed Visa rules, local law and approved issuer policy must be validated before production.
-

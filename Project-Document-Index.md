@@ -4,7 +4,7 @@ The wiki deduplicates the project artifacts into canonical topic pages.
 
 | Source | Unique contribution | Canonical pages |
 |---|---|---|
-| Central agentic-disputes PDF | Issuer problem, baselines, workflow, system, requirements and stories | [Home](Home), [Baseline](Problem-and-Baseline), [Visa codes](Visa-Classification-and-Codes), [Requirements](Functional-and-Nonfunctional-Requirements) |
+| `agentic_payment_disputes_latam_central_document.pdf` | Issuer problem, baselines, workflow, system, requirements, constraints and stories | [Central research document](Central-Research-Document), [Home](Home), [Baseline](Problem-and-Baseline), [Visa codes](Visa-Classification-and-Codes), [Requirements](Functional-and-Nonfunctional-Requirements) |
 | Economic-impact reports | Impact, LATAM rails and broad taxonomy | [Economic impact](Economic-Impact-of-Payment-Disputes), [LATAM](LATAM-Impact-and-Payment-Methods), [Taxonomy](Complaint-Categories-and-Classifier-Taxonomy) |
 | Payment-method prioritization Markdown | Country rankings, SPEI, Bre-B, PCT and classes | [LATAM](LATAM-Impact-and-Payment-Methods), [Taxonomy](Complaint-Categories-and-Classifier-Taxonomy) |
 | Visa workflow PDF/DOCX | Conditions, Allocation/Collaboration and lifecycle | [Visa codes](Visa-Classification-and-Codes), [Visa lifecycle](Visa-Issuer-Dispute-Lifecycle) |

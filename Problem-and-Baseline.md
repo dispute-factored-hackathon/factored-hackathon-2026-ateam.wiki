@@ -4,6 +4,24 @@ The call center is the largest intake channel in the card dispute proxy. It comb
 
 ## Baseline from the synthetic dataset
 
+### All-channel card-linked proxy
+
+The central research document defines an all-channel Visa-card dispute-intake proxy of **5,605** complaints linked to credit- or debit-card products. Its complete snapshot is:
+
+| Signal | Value | Interpretation |
+|---|---:|---|
+| Open or in process | **70.40%** | Snapshot backlog signal, not a cohort closure rate |
+| Resolved or closed | **23.80%** | Snapshot state only |
+| Escalated | **5.01%** | Operational routing state |
+| Rejected | **0.79%** | Outcome state, not proof of a correct decision |
+| SLA breached | **20.62%** | Compare only with the same eligibility and observation window |
+| Call-center intake | **50.40%** | Largest single reception channel |
+| Repeat complainants | **14.81%** | Person-level repeat signal, not proven same-case recontact |
+| Resolution time | **Median 16 days; p90 28 days** among 1,273 populated records | Descriptive only because 77.29% is missing |
+| Country mix | **Mexico 49.49%; Colombia 30.90%; Argentina 19.61%** | Preserve or explicitly stratify this mix during evaluation |
+
+### Call-center and broad-service context
+
 | Signal | Value | Interpretation |
 |---|---:|---|
 | Card dispute proxy entering through call center | **2,825 of 5,605 (50.40%)** | The channel deserves first-class workflow support |
@@ -12,7 +30,7 @@ The call center is the largest intake channel in the card dispute proxy. It comb
 | Average call duration for broad complaint calls | **435 seconds** | About 7.25 minutes of conversation after waiting |
 | Broad complaint calls marked resolved during interaction | **43.74%** | More than half are not marked resolved during the call |
 | Broad complaint calls requiring follow-up | **62.81%** | Follow-up is the normal path in the snapshot |
-| Card dispute proxy with SLA breach | **20.11%** | One in five carries an operational breach signal |
+| Card call-center proxy with SLA breach | **20.11%** | Call-center-only slice; do not substitute it for the 20.62% all-channel value |
 | Median populated resolution time in card call-center proxy | **16 days** | Customers need truthful status and expectations |
 | Card call-center complaint linked to origin interaction | **0.00%** | The conversation cannot be traced to the case with available linkage |
 
@@ -41,4 +59,3 @@ The call center is the largest intake channel in the card dispute proxy. It comb
 - **Broad complaint call:** inbound phone interaction with `contact_reason = Queja` or `reason_category = Queja`. It includes complaints beyond card disputes.
 
 Next: [Customer personas](Customer-Personas)
-

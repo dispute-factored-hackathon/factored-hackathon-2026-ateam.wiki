@@ -10,7 +10,8 @@ Targets below are pilot gates, not achieved improvements. Compare matched cohort
 | Customer | Same-case repeat contact within 14 days | Linkage unavailable | Create linkage, then reduce 20% relative without worse outcomes |
 | Call center | Broad complaint-call wait | Mean 120 sec | Do not worsen matched queue wait; report p50, p90 and abandonment |
 | Call center | Broad complaint-call duration | Mean 435 sec | Reduce clerical time 10% after quality gate |
-| Workflow | Card dispute SLA breach | 20.11% | At most 15% after matched baseline validation |
+| Workflow | Card-linked dispute SLA breach, all channels | 20.62% | At most 15% after matched baseline validation |
+| Workflow | Card call-center dispute SLA breach | 20.11% | Report separately; never mix its denominator with the all-channel proxy |
 | Workflow | Origin interaction linkage | 0.00% | 100% of prototype cases link interaction and transaction |
 | Model | Unauthorized and commercial-dispute recall | No ground truth | At least 90% on adjudicated evaluation set |
 | Model | Calibration and abstention | No ground truth | Low confidence always clarifies or routes to a person |
@@ -48,8 +49,8 @@ Targets below are pilot gates, not achieved improvements. Compare matched cohort
 
 - Do not automate until an adjudicated evaluation set and human fallback exist.
 - Do not claim business improvement without matched cohorts and same-case contact linkage.
+- Hold eligibility, card-product scope, intake period, country, proposed Visa-code family, channel mix and treatment of unresolved cases constant or explicitly adjust them.
 - Do not use sentiment, accent, age or segment for eligibility, liability or adverse treatment.
 - Stop rollout if safety, fairness or comprehension worsens even when handling time improves.
 
 Next: [Glossary and limitations](Glossary-and-Limitations)
-

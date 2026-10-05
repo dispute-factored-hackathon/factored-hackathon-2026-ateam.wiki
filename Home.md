@@ -2,6 +2,8 @@
 
 This wiki is the shared knowledge base for the Factored AI and Data Hackathon project. It explains the banking problem in plain language, records what the synthetic dataset shows, maps the issuer workflow and defines the proposed agentic system.
 
+Start with the [central research document](Central-Research-Document) for the issuer-side problem statement, headline evidence, design principles, data priorities, evaluation gates and production boundary extracted from the September 2026 PDF.
+
 ## Project scope
 
 - The team represents the **card issuer**, the bank that serves the cardholder.
@@ -13,6 +15,7 @@ This wiki is the shared knowledge base for the Factored AI and Data Hackathon pr
 
 | Area | Pages |
 |---|---|
+| Central research narrative | [Issuer-side Visa disputes](Central-Research-Document) |
 | Understand the problem | [Definitions](Disputes-Fraud-Refunds-and-Chargebacks) · [Economic impact](Economic-Impact-of-Payment-Disputes) · [LATAM context](LATAM-Impact-and-Payment-Methods) |
 | Understand the ecosystem | [Stakeholders](Stakeholders-and-Responsibilities) · [Visa classification](Visa-Classification-and-Codes) · [Visa lifecycle](Visa-Issuer-Dispute-Lifecycle) |
 | Understand the evidence | [Dataset overview](Dataset-Overview-and-Data-Dictionary) · [Problem and baseline](Problem-and-Baseline) · [Complaint taxonomy](Complaint-Categories-and-Classifier-Taxonomy) |
