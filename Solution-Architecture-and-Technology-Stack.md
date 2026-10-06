@@ -104,6 +104,8 @@ The AWS region is **South America (São Paulo), `sa-east-1`**. CloudFormation is
 
 The cost-conscious stack deliberately does not create ECS/Fargate, App Runner, API Gateway, an Application Load Balancer, a managed NAT Gateway, Route 53 or ACM. The only continuously running compute is the small outbound-only EC2 egress instance; web, voice and database application compute remain on demand.
 
+The current fixed AWS baseline is approximately **USD 20–22/month** before Aurora active time and request traffic. A quiet public demo is expected to cost roughly **USD 30–45/month before AI and telephone usage**. See [Infrastructure costs](Infrastructure-Costs) for the resource-level calculation, per-call estimate, volume scenarios and measurement limitations.
+
 ### Verified deployment state — 4 October 2026
 
 | Capability | State |

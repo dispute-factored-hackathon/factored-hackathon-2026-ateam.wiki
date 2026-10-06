@@ -33,6 +33,7 @@
 ## Engineering and operations
 - [Izzy agent capabilities](Call-Agent-Capabilities)
 - [Solution architecture and technology stack](Solution-Architecture-and-Technology-Stack)
+- [Infrastructure costs](Infrastructure-Costs)
 - [LLM classifier technology decision](llm-classifier-technology-decision)
 - [Review automation setup](Review-Automation-Setup)
 - [Application logs and traces](Application-Logs-and-Traces)
