@@ -42,5 +42,4 @@ The customer's words describe an **allegation**. A Visa condition is a **rule co
 
 Do not predict **12.1 Late Presentment**. The supplied workflow says Visa retired it in April 2024 and incorporated it into 11.3. Current rules and approved issuer policy remain authoritative.
 
-Recommended MVP: 10.4, 12.6.1, 13.1, 13.2 and 13.6.
-
+Implemented MVP: 10.3, 10.4 and 12.6.1. Codes in the remaining table are research/reference scope and are not implemented agent capabilities.

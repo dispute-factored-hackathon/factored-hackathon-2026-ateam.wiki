@@ -1,45 +1,39 @@
 # Dispute resolution
 
 - [Home](Home)
-- [Central research document](Central-Research-Document)
 
-## Problem and context
+## Problem
+- [Real-world evidence](Real-World-Card-Disputes)
 - [Definitions](Disputes-Fraud-Refunds-and-Chargebacks)
 - [Economic impact](Economic-Impact-of-Payment-Disputes)
-- [LATAM and payment methods](LATAM-Impact-and-Payment-Methods)
-- [Stakeholders](Stakeholders-and-Responsibilities)
+- [LATAM context](LATAM-Impact-and-Payment-Methods)
 
-## Visa issuer workflow
+## Visa workflow
+- [Stakeholders](Stakeholders-and-Responsibilities)
 - [Classification and codes](Visa-Classification-and-Codes)
 - [Issuer lifecycle](Visa-Issuer-Dispute-Lifecycle)
-- [Complaint taxonomy](Complaint-Categories-and-Classifier-Taxonomy)
 
-## Data and evidence
+## Data
 - [Dataset overview](Dataset-Overview-and-Data-Dictionary)
-- [Problem and baseline](Problem-and-Baseline)
+- [Synthetic baseline](Problem-and-Baseline)
 - [System data and controls](System-Data-and-Controls)
+- [Operational database](Operational-Database-and-Bootstrap)
 
-## Customer experience
+## Experience
+- [Dispute journey](Dispute-Experience-and-Journey)
 - [Personas](Customer-Personas)
-- [Value Proposition Canvases](Value-Proposition-Canvases)
-- [Current journey](Current-Call-Center-Journey)
-- [Future journey](Future-Journey-with-Agentic-AI)
-
-## Delivery and evaluation
+- [Izzy capabilities](Call-Agent-Capabilities)
 - [Requirements](Functional-and-Nonfunctional-Requirements)
-- [Metrics and prototype](Metrics-and-Prototype)
 - [User stories](User-Stories)
+- [Metrics](Metrics-and-Prototype)
 
-## Engineering and operations
-- [Izzy agent capabilities](Call-Agent-Capabilities)
-- [Solution architecture and technology stack](Solution-Architecture-and-Technology-Stack)
+## Engineering
+- [Architecture](Solution-Architecture-and-Technology-Stack)
+- [AI decisioning](AI-Decisioning-and-Classification)
+- [Logs and traces](Application-Logs-and-Traces)
 - [Infrastructure costs](Infrastructure-Costs)
-- [LLM classifier technology decision](llm-classifier-technology-decision)
-- [Review automation setup](Review-Automation-Setup)
-- [Application logs and traces](Application-Logs-and-Traces)
-- [Operational database and bootstrap](Operational-Database-and-Bootstrap)
 
 ## Reference
-- [Glossary and limitations](Glossary-and-Limitations)
 - [Research sources](Research-Sources)
-- [Project document index](Project-Document-Index)
+- [Glossary and limitations](Glossary-and-Limitations)
+- [Complete navigation](Navigation)

@@ -7,7 +7,7 @@ This page describes the implemented hackathon solution, the cloud resources that
 The project has web and telephone interfaces over one issuer-side dispute domain:
 
 - **Factored Bank web application and Izzy chat:** customers can sign in to a synthetic profile, view cards and transactions, inspect complaints, edit a profile, use the Shady Business purchase simulator and open a streaming dispute chat from the Izzy tab or a transaction.
-- **Izzy telephone agent:** a caller chooses language, completes mocked identification, describes a card transaction, confirms a ranked result, classifies the issue as unauthorized or duplicate, and receives a synthetic complaint reference and Visa condition code. Fraud can trigger a mock card block; defined cases can transfer through SIP REFER to a fixed human destination.
+- **Izzy telephone agent:** a registered phone loads the saved language/accent while an unknown phone confirms an inferred language; the caller then chooses registered-phone lookup or Factored ID, describes a card transaction, confirms a ranked result, confirms unauthorized or duplicate processing, and receives a synthetic complaint reference and Visa condition code. Unauthorized use can block the linked synthetic card; defined cases can transfer through SIP REFER to a fixed human destination.
 
 The language model interprets speech and proposes structured tool calls. The backend remains authoritative for identity, customer scope, transaction access, ranking, Visa mapping, card state, complaint persistence and handoff destination.
 
@@ -55,7 +55,7 @@ flowchart LR
 2. OpenAI sends a signed `realtime.call.incoming` webhook to the voice Lambda Function URL.
 3. The short ingress invocation validates the signature and invokes the same Lambda asynchronously as a call worker.
 4. The worker accepts the Realtime call and opens a private sideband WebSocket. Audio stays between the SIP provider and OpenAI; AWS controls state and tools, not the media path.
-5. The caller confirms language and chooses phone or keypad-document identification. This is a synthetic demo mechanism, not secure banking authentication.
+5. A known phone uses the saved profile locale; an unknown phone confirms the country-code language hint. The caller then chooses automatic registered-phone lookup or keypad entry of the six-digit Factored ID. This is a synthetic demo mechanism, not secure banking authentication.
 6. Izzy gathers transaction clues. Trusted code retrieves only the authenticated customer's transactions, reranks them and presents the top result for explicit confirmation.
 7. Jev handles high-confidence bounded choices; ambiguous or open-ended turns fall back to OpenAI Realtime.
 8. Deterministic code validates unauthorized-card or duplicate-processing evidence and maps it to Visa 10.3, 10.4 or 12.6.1.

@@ -11,7 +11,7 @@ Izzy is the issuer-side dispute agent for the Factored Bank demonstration. The t
 | Receive a telephone call | Twilio routes SIP media to OpenAI Realtime; a signed webhook starts the AWS worker | Implemented |
 | Handle authenticated web chat | Streams multilingual replies, presents up to three transaction options and reuses the call workflow for classification, card protection, complaint filing and CSAT | Implemented |
 | Choose language and regional wording | A registered phone uses the profile's saved language/accent without a redundant question; an unknown phone uses its country code as an unverified hint and asks for confirmation | Implemented; switching remains available at any time |
-| Identify the caller | Offers phone-number lookup or document-number entry through the telephone keypad | Implemented with synthetic data; not secure banking authentication |
+| Identify the caller | Offers automatic registered-phone lookup or six-digit Factored ID entry through the telephone keypad | Implemented with synthetic data; not secure banking authentication |
 | Understand open speech | OpenAI Realtime transcribes and interprets natural Portuguese, Spanish or English speech | Implemented |
 | Make bounded decisions | Jev classifies choices such as language, authentication method, transaction confirmation, dispute type and satisfaction rating when confidence is sufficient | Implemented with fallback behavior |
 | Search transactions | Retrieves up to ten customer-scoped candidates, ranks them and speaks only the top candidate | Implemented |
@@ -34,10 +34,10 @@ flowchart TD
     B -->|Yes| C[Load saved language and regional accent]
     B -->|No| D[Infer locale from calling code]
     D --> E{Keep or change language?}
-    C --> F{Authenticate by phone or document?}
+    C --> F{Authenticate by registered phone or Factored ID?}
     E --> F
     F -->|Phone| G[Verify calling number]
-    F -->|Document| H[Collect digits with keypad]
+    F -->|Factored ID| H[Collect six digits with keypad]
     G --> I[Authenticated synthetic profile]
     H --> I
     I --> J[Ask what transaction has a problem]
@@ -51,7 +51,7 @@ flowchart TD
     O -->|Charged twice| Q[Visa 12.6.1]
     O -->|Unclear| R[Ask one clarifying question]
     R --> O
-    P --> S[Mock card security action]
+    P --> S[Block linked synthetic card]
     S --> T[File synthetic complaint]
     Q --> T
     T --> U[Ask optional CSAT 1–5]
@@ -83,9 +83,9 @@ When the number is unknown or ambiguous, its country calling code provides only 
 Izzy never treats possession of the calling telephone as proof of identity. The caller chooses one of two synthetic paths:
 
 1. **Phone lookup:** after the caller explicitly chooses phone authentication, the backend verifies the exact calling number in the customer repository. A pre-call match used for language selection is not authentication.
-2. **Document lookup:** the caller types a document number using DTMF, presses `#` to submit and may press `*` to clear the entry.
+2. **Factored ID:** the caller types the six-digit Factored ID using DTMF, presses `#` to submit and may press `*` to clear the entry. Internally this resolves the synthetic `document_number`; Izzy does not use that database term with the caller.
 
-Document digits remain server-owned. They are not repeated aloud, placed in prompts, included in summaries or written to application logs. Failed document lookup is limited to three attempts before handoff. These controls reduce exposure in the demonstration but do not constitute production-grade multifactor authentication.
+Factored ID digits remain server-owned. They are not repeated aloud, placed in prompts, included in summaries or written to application logs. Failed lookup is limited to three attempts before handoff. These controls reduce exposure in the demonstration but do not constitute production-grade multifactor authentication.
 
 ## Transaction retrieval and ranking
 
@@ -172,4 +172,4 @@ The voice Lambda uses a published `live` alias with AWS Lambda SnapStart. This r
 - The browser `/agent` experience is implemented, but live SIP human transfer remains telephone-only and active chat workflow state is still process-local.
 - Private Aurora PostgreSQL is deployed and shared by voice, web chat and the web application. MotherDuck supplies the initial synthetic sample; new demo activity remains in PostgreSQL.
 
-Related pages: [Solution architecture and technology stack](Solution-Architecture-and-Technology-Stack), [Operational database and bootstrap](Operational-Database-and-Bootstrap), [Visa classification and codes](Visa-Classification-and-Codes), [Functional and nonfunctional requirements](Functional-and-Nonfunctional-Requirements), [System data and controls](System-Data-and-Controls), and [Future journey with agentic AI](Future-Journey-with-Agentic-AI).
+Related pages: [Dispute experience and journey](Dispute-Experience-and-Journey), [Solution architecture and technology stack](Solution-Architecture-and-Technology-Stack), [Operational database and bootstrap](Operational-Database-and-Bootstrap), [Visa classification and codes](Visa-Classification-and-Codes), [Functional and nonfunctional requirements](Functional-and-Nonfunctional-Requirements), and [System data and controls](System-Data-and-Controls).

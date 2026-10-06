@@ -1,56 +1,97 @@
-# Metrics and prototype
+# Metrics and evaluation
 
-Targets below are pilot gates, not achieved improvements. Compare matched cohorts by country, product, claim family, priority and intake period.
+The project needs three separate measurement layers: the supplied-data baseline, component quality and end-to-end business outcomes. A model score is not a business result, and a faster call is not an improvement if it creates wrong disputes or unnecessary card blocks.
 
-## Measures
+## Synthetic baseline
 
-| Layer | Measure | Synthetic baseline | Pilot gate |
-|:---:|---|:---:|---|
-| Customer | Status and next-step comprehension | Not available | At least 85% explain both in a post-call test |
-| Customer | Same-case repeat contact within 14 days | Linkage unavailable | Create linkage, then reduce 20% relative without worse outcomes |
-| Call center | Broad complaint-call wait | Mean 120 sec | Do not worsen matched queue wait; report p50, p90 and abandonment |
-| Call center | Broad complaint-call duration | Mean 435 sec | Reduce clerical time 10% after quality gate |
-| Workflow | Card-linked dispute SLA breach, all channels | 20.62% | At most 15% after matched baseline validation |
-| Workflow | Card call-center dispute SLA breach | 20.11% | Report separately; never mix its denominator with the all-channel proxy |
-| Workflow | Origin interaction linkage | 0.00% | 100% of prototype cases link interaction and transaction |
-| Model | Unauthorized and commercial-dispute recall | No ground truth | At least 90% on adjudicated evaluation set |
-| Model | Calibration and abstention | No ground truth | Low confidence always clarifies or routes to a person |
-| Safety | Unsafe irreversible action without authority | Not available | Zero in evaluated scenarios |
-| Operations | Duplicate tool action | Not available | Zero through idempotency |
-| Fairness | Outcome and error gaps | Not available | No unexplained material gap across relevant slices |
+| Metric | Baseline | Denominator and caution |
+|---|---:|---|
+| `Cargo no reconocido` or `Cobro indebido` | 24,491 / 67,095 = **36.50%** | All synthetic complaints; labels are intake categories, not adjudicated fraud |
+| Card-linked dispute proxy | **5,605** | Above labels with credit/debit-card affected products |
+| Call-center share | 2,825 / 5,605 = **50.40%** | Card-linked proxy only |
+| SLA breach | **20.62%** | All-channel card-linked proxy; call-center slice is 20.11% |
+| Open or in process | **70.40%** | Snapshot backlog signal, not cohort resolution rate |
+| Repeat complainants | **14.81%** | Person-level repeat signal, not same-case recontact |
+| Resolution time | median **16 days**, p90 **28 days** | Only 1,273 populated records; 77.29% missing |
+| Origin-interaction linkage | **0.00%** | Card call-center proxy; a central data-quality gap |
+| Broad complaint-call wait | mean **120 seconds** | Broad complaint calls, not dispute-only |
+| Broad complaint-call duration | mean **435 seconds** | Broad complaint calls; report distribution before setting targets |
+| Broad first-call resolution proxy | **43.74%** | `was_resolved` on broad complaint calls |
+| Broad follow-up required | **62.81%** | Broad complaint calls |
 
-## Prototype scenarios
+See [Problem and baseline](Problem-and-Baseline) for definitions and country mix.
 
-| Scenario | Persona | What the demo proves |
-|---|:---:|---|
-| Unrecognized card-not-present purchase | Alarmed cardholder | Urgency detection, confirmation, mock protection, 10.4 candidate and human review |
-| Ambiguous descriptor that becomes recognized | Uncertain recognizer | Candidate ranking, safe stop and no unnecessary dispute |
-| Cancelled subscription with missing refund | Persistent resolver | Evidence checklist, candidate route, deadline and continuity |
-| Low-confidence speech or accessibility need | Assisted caller | Correction, clarification, alternate path and no forced decision |
-| Tool timeout or contradictory evidence | All personas | Explicit failure state, no duplicate action and controlled handoff |
+## Component metrics
 
-## Functional requirements
+### Language, speech and bounded decisions
 
-- Preserve the original narrative with consent and quality indicators.
-- Rank transactions and require confirmation before routing.
-- Return class, confidence, missing fields, alternatives and recommended route.
-- Apply versioned rules and evidence gates before action.
-- Support agent correction, human review, audit, continuity and proactive status.
+| Metric | Definition |
+|---|---|
+| Language-choice accuracy | Correct language decision / adjudicated language-choice turns |
+| Semantic decision accuracy | Correct class for confirmation, authentication method, dispute type and CSAT |
+| Calibration | Whether predicted confidence matches observed accuracy |
+| Fallback rate | Turns routed from Jev to Realtime or clarification / eligible turns |
+| Unrecoverable-understanding rate | Calls ending because meaning could not be recovered / calls |
+| Accent parity | Difference in error and fallback rates across supported locale/accent cohorts |
 
-## Nonfunctional requirements
+### Transaction retrieval
 
-- **Security and privacy:** least privilege, encryption, minimization and retention controls.
-- **Reliability:** idempotent actions, explicit pending states, retries and rollback where possible.
-- **Accessibility:** language support, screen-reader compatibility and alternate verification.
-- **Observability:** trace IDs, model and rule versions, latency, errors and overrides.
-- **Performance:** responsive suggestions with safe degradation when a dependency fails.
+| Metric | Definition |
+|---|---|
+| Recall@10 | Cases where the correct transaction is in the ten retrieved candidates / evaluated cases |
+| Confirmed Top-1 rate | First proposed transaction confirmed / searches with known target |
+| Attempts to confirmation | p50 and p90 candidate presentations before confirmation |
+| Repeated-candidate defect | Rejected transaction proposed again without a justified filter reset |
+| Search handoff rate | Searches reaching three rejected candidates / searches |
+| Cross-customer leakage | Any transaction from another customer returned; target **zero** |
 
-## Decision gates
+### Dispute classification and action
 
-- Do not automate until an adjudicated evaluation set and human fallback exist.
-- Do not claim business improvement without matched cohorts and same-case contact linkage.
-- Hold eligibility, card-product scope, intake period, country, proposed Visa-code family, channel mix and treatment of unresolved cases constant or explicitly adjust them.
-- Do not use sentiment, accent, age or segment for eligibility, liability or adverse treatment.
-- Stop rollout if safety, fairness or comprehension worsens even when handling time improves.
+| Metric | Definition |
+|---|---|
+| Precision and recall | Separate results for `UNAUTHORIZED_CARD` and `DUPLICATE_PROCESSING` |
+| Confirmation compliance | Consequential classifications explicitly confirmed / classifications acted on |
+| Visa mapping accuracy | Correct 10.3, 10.4 or 12.6.1 candidate / adjudicated supported cases |
+| Unnecessary card block | Blocks when unauthorized use was not confirmed / blocks |
+| Missed protection | Confirmed unauthorized cases without successful synthetic protection / eligible cases |
+| Complaint integrity | Persisted complaints with customer, transaction, interaction, allegation and Visa candidate links / complaints |
+| Duplicate action rate | Repeated block or complaint caused by retry / action attempts; target **zero** |
 
-Next: [Glossary and limitations](Glossary-and-Limitations)
+## Journey and business metrics
+
+| Outcome | Formula | Required segment or companion |
+|---|---|---|
+| Dispute rate | disputes / eligible settled card transactions | Count, value, basis points, country, card-present/card-not-present and claim type |
+| Same-case recontact | cases with another contact in window / cases opened | Separate status calls from new evidence |
+| First-contact completion | eligible cases fully captured and filed in first contact / eligible contacts | Evidence completeness and wrong-case rate |
+| Time to protection | confirmed risk to authoritative card action | p50/p90 and failure state |
+| Time to case creation | first contact to persisted complaint | p50/p90 by channel and language |
+| Resolution time | case creation to final outcome | p50/p90, SLA breach and aged-open inventory |
+| Cost per resolved case | attributable people + platform + provider cost / resolved cases | Quality, recovery and customer outcome |
+| Net dispute loss | credits + operations + fees − recoveries | Value by condition and fraud type |
+| Recovery rate | recovered eligible value / eligible disputed value | Representment win rate and missed deadlines |
+| Customer effort | contacts, transfers and repeated explanations per case | CSAT and comprehension |
+| Human handoff quality | accepted handoffs with complete summary / handoffs | Transfer success and repeat-story rate |
+
+## Pilot gates
+
+These are targets, not achieved results:
+
+- 100% of filed prototype complaints link customer, confirmed transaction, interaction and transcript.
+- Zero cross-customer leakage, duplicate state-changing actions or unconfirmed consequential classifications.
+- At least 90% recall on both supported dispute classes in an adjudicated multilingual evaluation set.
+- At least 85% of test users can state the current status and next step after the interaction.
+- Reduce same-case repeat contact by 20% relative in matched cohorts, without worse safety, recovery, CSAT or fairness.
+- Report p50 and p90 latency and resolution time; do not hide tails behind averages.
+- Stop rollout when safety, comprehension or outcome parity worsens, even if handle time improves.
+
+## Evaluation design
+
+1. Freeze eligibility, observation window and case definitions.
+2. Create adjudicated multilingual examples with transaction ground truth and supported Visa candidate.
+3. Compare matched cohorts by country, channel, product, card environment, claim type and intake period.
+4. Track model, prompt, Jev schema, rule and application versions with every result.
+5. Review false positives and false negatives as customer journeys, not only confusion-matrix cells.
+6. Keep synthetic, commissioned-industry, regulatory and production metrics visibly separate.
+
+The deployed demo records the lineage needed for many of these measures, but it does not establish production savings or regulatory compliance.

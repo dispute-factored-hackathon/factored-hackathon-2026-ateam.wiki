@@ -6,7 +6,7 @@ The call center is the largest intake channel in the card dispute proxy. It comb
 
 ### All-channel card-linked proxy
 
-The central research document defines an all-channel Visa-card dispute-intake proxy of **5,605** complaints linked to credit- or debit-card products. Its complete snapshot is:
+The project analysis defines an all-channel card-dispute-intake proxy of **5,605** complaints linked to credit- or debit-card products. Visa is a project assumption because the source has no network field. Its complete snapshot is:
 
 | Signal | Value | Interpretation |
 |---|---:|---|

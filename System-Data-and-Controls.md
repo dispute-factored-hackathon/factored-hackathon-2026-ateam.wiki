@@ -1,69 +1,76 @@
 # System data and controls
 
-## Component map
+## Authoritative component map
 
-| Component | Role during the call | Output | Authority boundary |
-|:---:|---|---|---|
-| Telephony and IVR | Connect caller, capture consent, ask language and route urgency | Session, confirmed language and queue context | No identity or dispute decision |
-| Mock identification service | Match full name plus synthetic document/customer ID | `DEMO_ONLY` session bound to one `customer_id` | Not secure authentication; synthetic-data access only |
-| Speech and language layer | Transcribe and preserve original words | Timestamped transcript with quality signal | Agent can correct; accent never determines eligibility |
-| Conversation copilot | Summarize and ask discriminating questions | Structured allegation and missing fields | Recommendation only |
-| Transaction matcher | Rank candidate card transactions | Candidates with reasons | Customer or agent confirms transaction |
-| Classifier | Propose allegation and Visa candidate family | Class, confidence and alternatives | Must abstain below threshold |
-| Policy and evidence engine | Check deadlines, evidence and actions | Eligibility, gaps and approvals | Deterministic rules authorize |
-| Tool gateway | Read and update authorized systems | Authoritative result and audit event | Least privilege, idempotency and approval |
-| Human review queue | Handle ambiguity and high-risk outcomes | Approved, corrected or rejected action | Final authority for defined risk classes |
-| Case and notification service | Maintain state and explain progress | Timeline, status and messages | Cannot promise unsupported outcome |
-| Access and abuse controls | Scope human/AI agents to role, case and purpose | Decision, alert, revocation and audit event | Model cannot grant privilege; high-impact actions may require dual control |
+| Component | Current role | Authority boundary |
+|---|---|---|
+| Twilio + OpenAI Realtime | Connect the call, transcribe speech, generate voice and invoke phase-appropriate tools | Cannot choose customer scope, SQL or a final banking outcome |
+| Web session + LangGraph | Preserve authenticated chat state and orchestrate the GUI journey | Cannot access another customer or bypass backend validation |
+| Jev | Classify bounded turns using current question, phase, context and typed labels | Low confidence returns to clarification/Realtime; it does not own liability |
+| Customer repository | Resolve registered phone or Factored ID to one active synthetic customer | No fuzzy identity match; lookup result fixes `customer_id` |
+| Transaction repository and ranker | Execute parameterized customer-scoped filters, return up to ten and rerank | Rejected candidates remain excluded; model never runs SQL |
+| Dispute policy service | Validate supported allegation and map card environment to Visa 10.3, 10.4 or 12.6.1 | Candidate route only; no real Visa filing |
+| Card service | Block the linked synthetic card for confirmed unauthorized use | No block for duplicate processing alone; real processor not connected |
+| Complaint repository | Persist a synthetic issuer complaint and lineage | No refund, provisional credit or network chargeback |
+| Handoff service | Validate fixed destination and attempt telephone transfer | Destination is server-owned; web chat cannot initiate SIP transfer |
+| Interaction/transcript/survey repositories | Record lifecycle, completed utterances and optional CSAT linked to `AGENT-IZZY` | Synthetic demo retention; real transcripts require redesign |
 
-## Data needed
+## Operational data and where it lives
 
-| Data | Why it matters | Synthetic location | Gap or production action |
-|:---:|---|:---:|---|
-| Customer | Identity reference, country, language preference and follow-up | `customers.csv` | Authentication factors, verified language and accessibility preferences are absent |
-| Card product | Instrument and available controls | `products.csv` | Card network absent; Visa is a hackathon assumption |
-| Complaint | Allegation, priority, status and SLA | `complaints/**/*.csv` | Add case, origin-event and transaction links |
-| Call interaction | Wait, duration, resolution and escalation | `call_center_interactions/**/*.csv` | `Queja` is not dispute-specific |
-| Transcript | Original words and extraction evaluation | `call_transcripts/**/*.csv` | Availability and consent need production validation |
-| Transaction | Confirm the disputed card event | `transactions/**/*.csv` | No dependable complaint link |
-| Agent | Skill routing and workload | `service_agents.csv` | Add role permissions and certified skills |
-| Visa and merchant evidence | Condition, evidence and network state | Not available | Mock in prototype; use licensed current rules in production |
+| Data | Current source | Important fields for disputes |
+|---|---|---|
+| Customer | PostgreSQL `customers` seeded from MotherDuck | `customer_id`, registered phone, internal `document_number`/Factored ID, country, preferred language/accent, active state |
+| Product/card | PostgreSQL products/cards | product ID/type, card link, status and last four digits |
+| Transaction | PostgreSQL `transactions` | ID, customer/product, timestamp, amount/currency, merchant/descriptor, country/city, channel, type and card environment when available |
+| Complaint | PostgreSQL `complaints` | ID, customer, affected product, confirmed transaction, allegation, candidate Visa condition, status, dates and origin interaction |
+| Interaction | PostgreSQL `call_center_interactions` | channel/type, service agent, wait/duration, resolution, escalation, follow-up and sentiment fields |
+| Transcript | PostgreSQL `call_transcripts` plus CloudWatch demo events | interaction, speaker, utterance, timing and derived intent/topic fields |
+| Satisfaction | PostgreSQL `satisfaction_surveys` | interaction, survey type and 1–5 rating |
+| Service agent | PostgreSQL `service_agents` | canonical `AGENT-IZZY`, type, languages, interactions and average CSAT |
+| AI/operations trace | LangSmith and CloudWatch | call/chat correlation, phase, classifier context/result, tools, latency, errors and handoff state |
 
-## Minimum linked case record
+Private Aurora PostgreSQL is the shared operational store for web and voice. MotherDuck is a read-only source for the initial synthetic seed; SQLite/in-memory adapters remain test fixtures, not the deployed system of record.
 
-- Original statement, normalized allegation, confidence and unresolved alternatives.
-- Customer, product, interaction and confirmed transaction identifiers.
-- Authorization claim, merchant-contact history and immediate-risk state.
-- Evidence present and missing, policy version, decision trace and tool results.
-- Owner, deadline, current state, next update time and communication preference.
-- Selected and confirmed language, language-ID confidence, transcript quality and corrections; never infer identity from accent.
-- Customer and agent assurance levels, access purpose and approval chain; never store raw authentication secrets.
+## Identity boundary
 
-## Mock identification boundary
+- A registered telephone can supply language/accent context before authentication, but possession of the number is not silently accepted as identity.
+- The caller chooses automatic registered-phone lookup or the six-digit **Factored ID** entered via DTMF.
+- `document_number` is the internal database field; caller-facing language should say Factored ID.
+- Web chat uses the signed browser session and does not ask again.
+- The resolved backend session fixes `customer_id`; the model and browser cannot replace it.
+- This is hackathon authentication and is not sufficient for a real bank.
 
-- Full name plus synthetic `document_number` or `customer_id` must resolve to one active record.
-- The session is labeled `DEMO_ONLY` and can only read that customer's synthetic products/transactions and invoke mock actions.
-- The backend supplies the session `customer_id`; the LLM and interface cannot replace it.
-- A failed or ambiguous match exposes no transaction history and enters a simulated human path.
-- Full document, product number and contact fields remain masked. The prototype makes no authentication-security claim.
+## Minimum linked case
 
-## Human handoff package
+- customer, card product, confirmed transaction, originating interaction and transcript;
+- original statement, confirmed allegation and candidate Visa condition;
+- active search filters, rejected candidates and confirmation events;
+- evidence present, missing or unavailable;
+- synthetic card action, complaint state, owner and next step;
+- model/schema/rule versions, confidence, tool results and human handoff state;
+- optional satisfaction record linked to the interaction and `AGENT-IZZY`.
 
-The receiving agent gets authentication assurance, confirmed language and transcription quality, original statement, confirmed transaction, allegation alternatives, urgency, actions with authoritative states, evidence and conflicts, pending dependency, owner and update promise. Every inferred field shows provenance and uncertainty. The receiving agent must accept ownership and confirm or correct the package.
+## Control rules
 
-## Update delivery
+1. Preserve original customer language alongside normalized fields.
+2. Never classify before the exact transaction is confirmed.
+3. Never act on unauthorized or duplicate interpretation before customer confirmation.
+4. Never announce success before the authoritative tool returns success.
+5. Use idempotency for card block, complaint creation and survey updates.
+6. Treat `other`, low confidence, contradictory evidence and repeated rejection as clarification or handoff.
+7. Keep Visa, merchant and acquirer evidence explicitly unavailable rather than invented.
+8. Treat accent, age, sentiment and country as experience/context fields, never liability or eligibility signals.
 
-Use the customer's verified preferred channel and language. Send a case-created message, material state/evidence/deadline changes, the final outcome and a scheduled update when the case remains pending. Messages contain a reference, status, completed action, required action and next update, but no full card or sensitive evidence. Delivery failures create work; they do not change case state.
+## Demo versus production
 
-## Prototype versus production
+| Capability | Current demo | Production requirement |
+|---|---|---|
+| Authentication | Registered-phone or Factored ID lookup | Approved multifactor/risk-based bank authentication and recovery |
+| Transactions | Synthetic PostgreSQL records | Live authorization/clearing ledger with governed access |
+| Visa condition | Supported candidate mapping | Licensed current rules, complete evidence and specialist governance |
+| Card block | Synthetic database state | Processor/core API, reconciliation, replacement and notifications |
+| Complaint | Synthetic issuer record | Operational case management, regulatory SLAs, credit and appeal |
+| Handoff | Fixed telephone transfer | Queue/skill routing, availability, ownership and recording controls |
+| Transcript | Full synthetic demo transcript allowed | Consent, minimization, redaction, retention and restricted access |
 
-| Capability | Hackathon | Production requirement |
-|---|:---:|---|
-| Conversation extraction | Working prototype | Consent, monitoring and validated language coverage |
-| Transaction ranking | Working prototype | Live clearing and authorization data |
-| Visa condition recommendation | Candidate only | Licensed current rules and specialist governance |
-| Card or case action | Mock | Authenticated least-privilege APIs and approvals |
-| External evidence | Mock | Visa, acquirer and merchant integrations |
-| Liability or denial | Human-only scenario | Legal, policy and operational approval |
-
-Next: [Metrics and prototype](Metrics-and-Prototype)
+See [Operational database and bootstrap](Operational-Database-and-Bootstrap), [AI decisioning](AI-Decisioning-and-Classification) and [Application logs and traces](Application-Logs-and-Traces).
