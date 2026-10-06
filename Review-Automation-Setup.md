@@ -15,7 +15,7 @@ data. The codebase and fixtures are synthetic.
 ## Codecov free private-repository plan
 
 1. Visit <https://app.codecov.io/login/gh> and authorize GitHub.
-2. Select `dispute-factored-hackathon/dispute-factored-hackathon`.
+2. Select `dispute-factored-hackathon/factored-hackathon-2026-ateam`.
 3. Copy the repository upload token.
 4. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret**.
 5. Create `CODECOV_TOKEN` with the copied value.
@@ -65,7 +65,7 @@ CodeRabbit's subscription settings if the team does not want possible overage ch
 1. Visit <https://sonarcloud.io/> and sign in with GitHub.
 2. Import the GitHub organization and repository.
 3. Confirm the generated project key matches
-   `dispute-factored-hackathon_dispute-factored-hackathon`; adjust `sonar-project.properties` if it
+   `dispute-factored-hackathon_factored-hackathon-2026-ateam`; adjust `sonar-project.properties` if it
    differs.
 4. Create a Sonar token and store it as the GitHub Actions secret `SONAR_TOKEN`.
 5. Add the repository Actions variable `SONAR_ENABLED` with value `true`.
