@@ -21,9 +21,12 @@ flowchart LR
     VoiceWorker --> Jev[Jev typed decisions]
     VoiceWorker --> Domain[Server-owned dispute workflow]
 
-    Browser[Browser customer] --> WebURL[Web Lambda Function URL]
+    Browser[Browser customer] --> Pages[GitHub Pages wake screen]
+    Pages --> Wake[Judge wake Lambda]
+    Wake -->|start on demand| Egress[Outbound EC2]
+    Wake -->|ready| WebURL[Web Lambda Function URL]
     WebURL --> FastAPI[FastAPI API and static frontend]
-    Schedule[EventBridge every 5 minutes] -->|warm runtime| WebURL
+    Schedule[EventBridge every 5 minutes] -->|idle check| Wake
     FastAPI --> Domain
 
     Domain --> Repositories[Repository contracts]
@@ -86,9 +89,11 @@ The AWS region is **South America (São Paulo), `sa-east-1`**. CloudFormation is
 
 | Component | Purpose | Cost/control choice |
 |---|---|---|
-| Two AWS Lambda functions | Separate short web requests from the long-running voice worker | On-demand; no continuously running compute |
+| Web, voice, bootstrap and judge-wake Lambdas | Separate browser requests, long voice workers, privileged database setup and public environment activation | On demand; no continuously running application compute |
 | Web Lambda lazy runtime and 1,024 MB memory | Serve HTML/static assets without waiting for PostgreSQL, LangGraph or OpenAI; give initialization more CPU | Dependencies initialize only for their API path |
-| EventBridge web warm-up | Initialize the web database and chat runtimes every five minutes and immediately after deployment | About 8,640 short invocations in a 30-day month; normal Lambda/EventBridge charges, normally within free tiers |
+| GitHub Pages wake screen | Explain that the environment is starting, poll readiness and redirect the judge | Static, multilingual and free to host at project scale |
+| Judge wake Lambda | Start egress, warm the web/data runtime and report readiness | Outside the VPC so it can run while private egress sleeps |
+| EventBridge idle controller | Check web and voice activity every five minutes and stop egress after 30 idle minutes | Fails safe by keeping egress running if metrics cannot be read |
 | Voice Lambda SnapStart and `live` alias | Restore the SIP webhook and worker from an optimized Python 3.12 snapshot | About USD 2.57/month for a 512 MB snapshot in São Paulo, based on the [AWS Lambda public price list](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/current/index.json); no provisioned concurrency |
 | Lambda Function URLs | Public web endpoint and signed OpenAI webhook endpoint | Avoids API Gateway and load-balancer infrastructure for the demo |
 | Amazon ECR | Stores the immutable Python Lambda container image | Scan on push; retain only the three newest tagged images |
@@ -96,21 +101,22 @@ The AWS region is **South America (São Paulo), `sa-east-1`**. CloudFormation is
 | CloudWatch Logs | JSON platform/application logs for web and SIP workers | Current deployed retention is three days |
 | Aurora PostgreSQL Serverless v2 | Shared operational state for web, chat and voice | Private, encrypted, 0–1 ACU and auto-pauses after five idle minutes |
 | Database bootstrap Lambda | Runs migrations, grants and synthetic seed after deployment | Owner credential is isolated from runtime Lambdas; advisory lock makes retries safe |
-| `t4g.micro` egress instance | Outbound access from private Lambdas to OpenAI, MotherDuck and AWS APIs | Lower fixed cost than a managed NAT Gateway; no inbound rule |
+| `t4g.micro` egress instance | Outbound access from private Lambdas to OpenAI, MotherDuck and AWS APIs | Starts for judges/deployments and stops while idle; no inbound rule |
 | IAM roles and policies | Separate Lambda runtime, GitHub deploy and colleague database/log permissions | Least privilege and named-resource scope |
 | GitHub Actions OIDC | Obtains short-lived AWS deployment credentials | No long-lived AWS key in GitHub Actions |
 | Docker/BuildKit | Produces one reproducible Linux `x86_64` Lambda image | Same image, different Lambda commands for web and voice |
 | CloudFormation | Creates ECR/secrets bootstrap and application runtime stacks | Repeatable deployment and reviewable changes |
 
-The cost-conscious stack deliberately does not create ECS/Fargate, App Runner, API Gateway, an Application Load Balancer, a managed NAT Gateway, Route 53 or ACM. The only continuously running compute is the small outbound-only EC2 egress instance; web, voice and database application compute remain on demand.
+The cost-conscious stack deliberately does not create ECS/Fargate, App Runner, API Gateway, an Application Load Balancer, a managed NAT Gateway, Route 53 or ACM. Web, voice, database and outbound compute are now on demand; only storage, secrets, the public IPv4 allocation and the voice SnapStart cache remain as material sleeping-state AWS costs.
 
-The current fixed AWS baseline is approximately **USD 20–22/month** before Aurora active time and request traffic. A quiet public demo is expected to cost roughly **USD 30–45/month before AI and telephone usage**. See [Infrastructure costs](Infrastructure-Costs) for the resource-level calculation, per-call estimate, volume scenarios and measurement limitations.
+The current sleeping AWS baseline is approximately **USD 10–11/month** before active EC2/Aurora time and request traffic. A quiet judges-only demo is expected to cost roughly **USD 15–25/month before AI and telephone usage**. See [Infrastructure costs](Infrastructure-Costs) for the resource-level calculation, per-call estimate, volume scenarios and measurement limitations.
 
-### Verified deployment state — 4 October 2026
+### Verified deployment state — 8 October 2026
 
 | Capability | State |
 |---|---|
 | Web Lambda, voice Lambda, Function URLs, ECR, secret and CloudWatch groups | Deployed |
+| Judge wake Lambda, GitHub Pages startup screen and activity-based egress shutdown | **Deployed and end-to-end tested** |
 | Voice published version, stable `live` alias and SnapStart optimization | **Deployed and verified `On`** |
 | LangSmith runtime project configuration | Deployed for the voice worker |
 | Private Aurora PostgreSQL stack `dispute-factored-database` | **Deployed and connected to web, chat and voice** |
@@ -121,7 +127,7 @@ The current fixed AWS baseline is approximately **USD 20–22/month** before Aur
 
 PostgreSQL is now the deployed operational store for the web application, Izzy web chat and Izzy voice workflow. MotherDuck remains the read-only source for the initial synthetic sample. New Shady Business purchases, complaints, interactions, transcripts and ratings are written to PostgreSQL and are immediately available to the other channels. The database is private; runtime Lambdas use the restricted `factored_app` role, while the dedicated bootstrap Lambda alone can access the owner credential.
 
-The stack does not use provisioned concurrency or an always-on application container. The web schedule is a low-volume best-effort optimization rather than an availability guarantee: Lambda may still recycle or scale environments. SnapStart reduces voice runtime initialization but does not remove SIP routing, OpenAI call acceptance, Secrets Manager, database or first-model-response latency. Use the event timestamps and percentile metrics in [Application logs and traces](Application-Logs-and-Traces) to distinguish those stages.
+The stack does not use provisioned concurrency or an always-on application container. Judges deliberately see a startup page while egress and Aurora resume; Lambda may still recycle or scale environments. SnapStart reduces voice runtime initialization but does not remove SIP routing, OpenAI call acceptance, Secrets Manager, database or first-model-response latency. Use the event timestamps and percentile metrics in [Application logs and traces](Application-Logs-and-Traces) to distinguish those stages.
 
 ## Backend technologies
 
@@ -242,7 +248,7 @@ Not present: dbt, Airflow, Kafka, Spark, a feature store, a vector database or a
 
 Before the lazy-runtime change, CloudWatch showed web cold invocations around **19–20.5 seconds**, despite warm external requests completing in roughly **0.10–0.15 seconds**. A fresh local application import measured about **5.16 seconds**. Deferring PostgreSQL, LangGraph and OpenAI initialization until their routes need them reduced that import to approximately **1.02–1.07 seconds**—about an 80% reduction—and keeps the login/static path independent of those systems.
 
-After the 4 October 2026 deployment, a 20-request external run measured p95 of **132 ms** for `/health`, **124 ms** for `/login` and **106 ms** for the global CSS asset. The web Lambda was verified active at 1,024 MB, and the five-minute EventBridge rule was verified enabled with the web function as its sole target.
+After the 4 October 2026 deployment, a 20-request external run measured p95 of **132 ms** for `/health`, **124 ms** for `/login` and **106 ms** for the global CSS asset. The web Lambda remains at 1,024 MB. On 8 October, the periodic web target was replaced by the judge-wake idle controller so those warm figures remain a useful post-start baseline without imposing continuous database/egress cost.
 
 Run focused local regression coverage:
 
